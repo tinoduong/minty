@@ -101,7 +101,7 @@ export default function Transactions() {
           <select value={accountId} onChange={e => setAccountId(e.target.value)}>
             <option value="">All accounts</option>
             {accounts.map(a => (
-              <option key={a.id} value={a.id}>{a.nickname} ···{a.last4}</option>
+              <option key={a.id} value={a.id}>{a.nickname}{a.last4 && a.last4 !== '0000' ? ` ···${a.last4}` : ''}</option>
             ))}
           </select>
           <select value={categoryId} onChange={e => setCategoryId(e.target.value)}>
@@ -136,7 +136,7 @@ export default function Transactions() {
                 <div className="tx-left">
                   <div className="tx-merchant">{tx.merchant_raw}</div>
                   <div className="tx-meta">
-                    {fmtDate(tx.date)} · {tx.account_nickname} ···{tx.account_last4}
+                    {fmtDate(tx.date)} · {tx.account_nickname}{tx.account_last4 && tx.account_last4 !== '0000' ? ` ···${tx.account_last4}` : ''}
                   </div>
                 </div>
                 <div className="tx-right">

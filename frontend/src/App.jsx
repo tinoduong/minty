@@ -11,12 +11,19 @@ export default function App() {
 
   return (
     <>
-      <Nav active={tab} onNav={setTab} />
-      {tab === 'Dashboard'    && <Dashboard />}
-      {tab === 'Transactions' && <Transactions />}
-      {tab === 'Insights'     && <Insights />}
-      {tab === 'Upload'       && <Upload />}
-      {tab === 'Settings'     && <Settings />}
+      <header className="app-header">
+        <div className="header-inner">
+          <span className="app-title">Finance</span>
+          <Nav active={tab} onNav={setTab} />
+        </div>
+      </header>
+      <div className="page-content">
+        {tab === 'Dashboard'    && <Dashboard />}
+        {tab === 'Transactions' && <Transactions />}
+        {tab === 'Insights'     && <Insights />}
+        {tab === 'Upload'       && <Upload />}
+        {tab === 'Settings'     && <Settings />}
+      </div>
     </>
   )
 }

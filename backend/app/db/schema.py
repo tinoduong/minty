@@ -66,6 +66,10 @@ CREATE TABLE IF NOT EXISTS transactions (
     created_at          TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
 
+-- Enforce unique (name, parent) for top-level categories where parent_id IS NULL
+-- (SQLite treats NULL != NULL in UNIQUE constraints, so we need a COALESCE-based index)
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_cat_name_parent ON categories(name, COALESCE(parent_id, -1));
+
 CREATE INDEX IF NOT EXISTS idx_transactions_date     ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_transactions_account  ON transactions(account_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id);
