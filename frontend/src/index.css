@@ -146,6 +146,7 @@ body.privacy .trend-table td:not(:first-child) {
 .legend-label { font-size: 11px; color: #888; }
 .cat-pill { font-size: 11px; padding: 2px 10px; border-radius: 999px; border: 0.5px solid #ccc; color: #888; cursor: pointer; user-select: none; background: transparent; }
 .cat-pill.dimmed { opacity: 0.4; border-color: #ccc !important; color: #888 !important; background: transparent !important; }
+.cat-pill-divider { width: 1px; height: 16px; background: #ddd; align-self: center; flex-shrink: 0; }
 
 /* ── Dashboard grid + card-title ── */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
@@ -194,6 +195,7 @@ body.privacy .trend-table td:not(:first-child) {
   font-size: 13px;
 }
 .tx-row:last-child { border-bottom: none; }
+.tx-row:hover { background: #f5f5f0; cursor: default; }
 .tx-left { flex: 1; }
 .tx-merchant { font-weight: 500; color: #1a1a1a; }
 .tx-meta { font-size: 11px; color: #aaa; margin-top: 2px; }

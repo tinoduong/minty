@@ -7,9 +7,17 @@ import { usePrivacy } from '../PrivacyContext'
 const MONTHS = recentMonths(24)
 const YEARS  = recentYears(5)
 
+const NON_SPENDING = new Set(['Investments', 'Money Transfers', 'Taxes'])
+
 const PERIODS = ['Weekly', 'Monthly', 'Quarterly', 'Yearly']
 const PERIOD_WORD = { Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' }
 const TREND_TAG  = { Weekly: 'WoW', Monthly: 'MoM', Quarterly: 'QoQ', Yearly: 'YoY' }
+
+const tooltipOpts = {
+  callbacks: {
+    label: ctx => ` ${ctx.dataset.label || ''}: $${ctx.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+  },
+}
 
 function scaleOpts(privacy) {
   return {
@@ -29,10 +37,19 @@ export default function Dashboard() {
   })
   const [selectedMonth, setSelectedMonth] = useState(() => getHashParams().get('month') || MONTHS[0].value)
   const [selectedYear, setSelectedYear]   = useState(() => getHashParams().get('year')  || YEARS[0])
+  const [allCategories, setAllCategories] = useState([])
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [visible, setVisible] = useState(new Set())
+
+  useEffect(() => {
+    api.getCategories().then(cats => {
+      const top = cats.filter(c => c.parent_id == null)
+      setAllCategories(top)
+      setVisible(new Set(top.filter(c => !NON_SPENDING.has(c.name)).map(c => c.name)))
+    })
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -43,7 +60,6 @@ export default function Dashboard() {
       if (period === 'Yearly')  params.year  = selectedYear
       const res = await api.getDashboard(params)
       setData(res)
-      setVisible(new Set(res.category_breakdown.map(c => c.category)))
     } catch (e) {
       setError(e.message)
     } finally {
@@ -67,7 +83,16 @@ export default function Dashboard() {
     return next
   })
 
-  const allCats = data?.category_breakdown || []
+  const periodTotals = {}
+  ;(data?.category_breakdown || []).forEach(c => { periodTotals[c.category] = c.total })
+
+  const allCats = [
+    ...allCategories.filter(c => !NON_SPENDING.has(c.name)),
+    ...allCategories.filter(c =>  NON_SPENDING.has(c.name)),
+  ].map(c => ({ category: c.name, category_id: c.id, total: periodTotals[c.name] || 0 }))
+
+  const spendingCats    = allCats.filter(c => !NON_SPENDING.has(c.category))
+  const nonSpendingCats = allCats.filter(c =>  NON_SPENDING.has(c.category))
   const breakdown = allCats.filter(c => visible.has(c.category))
 
   const priorMap = {}
@@ -153,26 +178,42 @@ export default function Dashboard() {
           className="cat-pill"
           style={{ borderColor: '#ccc', color: '#555', cursor: 'pointer' }}
           onClick={() => {
-            const allOn = allCats.every(c => visible.has(c.category))
-            setVisible(allOn ? new Set() : new Set(allCats.map(c => c.category)))
+            const allOn = spendingCats.every(c => visible.has(c.category))
+            setVisible(prev => {
+              const next = new Set(prev)
+              if (allOn) spendingCats.forEach(c => next.delete(c.category))
+              else spendingCats.forEach(c => next.add(c.category))
+              return next
+            })
           }}
         >
-          {allCats.every(c => visible.has(c.category)) ? 'None' : 'All'}
+          {spendingCats.every(c => visible.has(c.category)) ? 'None' : 'All'}
         </span>
-        {allCats.map(c => {
+        {spendingCats.map(c => {
           const s = catPillStyle(c.category)
           const on = visible.has(c.category)
           return (
-            <span
-              key={c.category}
-              className={`cat-pill${on ? '' : ' dimmed'}`}
+            <span key={c.category} className={`cat-pill${on ? '' : ' dimmed'}`}
               style={on ? { background: s.bg, color: s.color, borderColor: s.border } : {}}
               onClick={() => toggleCat(c.category)}
-            >
-              {c.category}
-            </span>
+            >{c.category}</span>
           )
         })}
+        {nonSpendingCats.length > 0 && (
+          <>
+            <span className="cat-pill-divider" />
+            {nonSpendingCats.map(c => {
+              const s = catPillStyle(c.category)
+              const on = visible.has(c.category)
+              return (
+                <span key={c.category} className={`cat-pill${on ? '' : ' dimmed'}`}
+                  style={on ? { background: s.bg, color: s.color, borderColor: s.border } : {}}
+                  onClick={() => toggleCat(c.category)}
+                >{c.category}</span>
+              )
+            })}
+          </>
+        )}
       </div>
 
       {loading ? (
@@ -204,8 +245,8 @@ export default function Dashboard() {
                   />
                 </div>
                 <div className="pie-legend">
-                  {allCats.map(c => (
-                    <div key={c.category} className="pie-row-item" style={{ opacity: visible.has(c.category) ? 1 : 0.35 }}>
+                  {breakdown.map(c => (
+                    <div key={c.category} className="pie-row-item">
                       <span className="swatch" style={{ background: catColor(c.category) }} />
                       <span className="pie-cat">{c.category}</span>
                       <span className="pie-amt">{fmt(c.total)}</span>
@@ -294,7 +335,7 @@ export default function Dashboard() {
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  plugins: { legend: { display: false } },
+                  plugins: { legend: { display: false }, tooltip: tooltipOpts },
                   scales: scaleOpts(privacy),
                 }}
               />
@@ -309,7 +350,7 @@ export default function Dashboard() {
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  plugins: { legend: { display: false } },
+                  plugins: { legend: { display: false }, tooltip: tooltipOpts },
                   scales: scaleOpts(privacy),
                 }}
               />
