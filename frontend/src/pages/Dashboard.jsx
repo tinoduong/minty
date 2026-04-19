@@ -13,10 +13,32 @@ const PERIODS = ['Weekly', 'Monthly', 'Quarterly', 'Yearly']
 const PERIOD_WORD = { Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' }
 const TREND_TAG  = { Weekly: 'WoW', Monthly: 'MoM', Quarterly: 'QoQ', Yearly: 'YoY' }
 
-const tooltipOpts = {
-  callbacks: {
-    label: ctx => ` ${ctx.dataset.label || ''}: $${ctx.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-  },
+function makeExternalTooltip(privacy) {
+  return ({ chart, tooltip }) => {
+    let el = chart.canvas.parentNode.querySelector('.chart-tooltip')
+    if (!el) {
+      el = document.createElement('div')
+      el.className = 'chart-tooltip'
+      chart.canvas.parentNode.appendChild(el)
+    }
+    if (tooltip.opacity === 0) { el.style.opacity = '0'; return }
+    const lines = (tooltip.body || []).flatMap(b => b.lines)
+    el.innerHTML = lines.join('<br>')
+    el.style.filter = privacy ? 'blur(3px)' : 'none'
+    el.style.opacity = '1'
+    el.style.left = chart.canvas.offsetLeft + tooltip.caretX + 'px'
+    el.style.top = chart.canvas.offsetTop + tooltip.caretY + 'px'
+  }
+}
+
+function tooltipOpts(privacy) {
+  return {
+    enabled: false,
+    external: makeExternalTooltip(privacy),
+    callbacks: {
+      label: ctx => ` ${ctx.dataset.label || ''}: $${ctx.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    },
+  }
 }
 
 function scaleOpts(privacy) {
@@ -250,6 +272,8 @@ export default function Dashboard() {
                       plugins: {
                         legend: { display: false },
                         tooltip: {
+                          enabled: false,
+                          external: makeExternalTooltip(privacy),
                           callbacks: {
                             label: ctx => {
                               const t = ctx.dataset.data.reduce((a, b) => a + b, 0)
@@ -352,7 +376,7 @@ export default function Dashboard() {
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  plugins: { legend: { display: false }, tooltip: tooltipOpts },
+                  plugins: { legend: { display: false }, tooltip: tooltipOpts(privacy) },
                   scales: scaleOpts(privacy),
                 }}
               />
@@ -367,7 +391,7 @@ export default function Dashboard() {
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
-                  plugins: { legend: { display: false }, tooltip: tooltipOpts },
+                  plugins: { legend: { display: false }, tooltip: tooltipOpts(privacy) },
                   scales: scaleOpts(privacy),
                 }}
               />

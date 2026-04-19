@@ -156,6 +156,9 @@ body.privacy .trend-table td:not(:first-child) {
 .chart-label { font-size: 12px; font-weight: 500; color: #666; margin-bottom: 8px; }
 .divider { border: none; border-top: 0.5px solid #e0e0d8; margin: 1rem 0; }
 
+/* ── Chart HTML tooltip ── */
+.chart-tooltip { position: absolute; background: rgba(0,0,0,0.72); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 11px; pointer-events: none; white-space: nowrap; transition: opacity 0.1s; z-index: 10; transform: translate(-50%, -110%); }
+
 /* ── Pie layout ── */
 .pie-layout { display: flex; align-items: center; justify-content: center; gap: 98px; }
 .pie-legend { flex: 1; display: flex; flex-direction: column; gap: 3px; }
