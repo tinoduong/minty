@@ -178,6 +178,9 @@ body.privacy .trend-table td:not(:first-child) {
 .down { color: #0f6e56; }
 .flat { color: #aaa; }
 
+.trend-table .up   { color: #a32d2d; }
+.trend-table .down { color: #0f6e56; }
+
 
 /* ── Transactions ── */
 .tx-row {

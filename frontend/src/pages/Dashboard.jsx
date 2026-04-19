@@ -63,6 +63,9 @@ export default function Dashboard() {
   const priorMap = {}
   ;(data?.prior_category_breakdown || []).forEach(c => { priorMap[c.category] = c.total })
 
+  const rollingMap = {}
+  ;(data?.rolling_avg_breakdown || []).forEach(c => { rollingMap[c.category] = c.avg_total })
+
   const overTime = pivotOverTime(data?.spending_over_time || [])
 
   const pieData = {
@@ -99,10 +102,16 @@ export default function Dashboard() {
     })),
   }
 
+  const fraction = data?.period_fraction ?? 1
+  const isPartial = fraction < 0.99
+
+  const scalePrior = v => isPartial ? v * fraction : v
+
   const fullTotal = allCats.reduce((s, c) => s + c.total, 0)
   const visibleTotal = breakdown.reduce((s, c) => s + c.total, 0)
   const priorVisibleTotal = breakdown.reduce((s, c) => s + (priorMap[c.category] || 0), 0)
-  const totalPct = priorVisibleTotal ? Math.round((visibleTotal - priorVisibleTotal) / priorVisibleTotal * 100) : null
+  const priorVisibleBaseline = scalePrior(priorVisibleTotal)
+  const totalPct = priorVisibleBaseline ? Math.round((visibleTotal - priorVisibleBaseline) / priorVisibleBaseline * 100) : null
 
   const periodLabel = `this ${PERIOD_WORD[period]}`
 
@@ -202,32 +211,55 @@ export default function Dashboard() {
                     <th>Category</th>
                     <th>This {PERIOD_WORD[period]}</th>
                     <th>Last {PERIOD_WORD[period]}</th>
-                    <th>Change</th>
+                    <th>{isPartial ? 'Proj. delta' : 'Change'}</th>
+                    <th>4-{PERIOD_WORD[period]} avg</th>
+                    <th>{isPartial ? 'Proj. vs avg' : 'vs avg'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {breakdown.map(c => {
                     const prior = priorMap[c.category] || 0
-                    const pct = prior ? Math.round((c.total - prior) / prior * 100) : null
+                    const priorBaseline = scalePrior(prior)
+                    const pct = priorBaseline ? Math.round((c.total - priorBaseline) / priorBaseline * 100) : null
                     const cls = pct == null ? 'flat' : pct > 2 ? 'up' : pct < -2 ? 'down' : 'flat'
                     const pctStr = pct == null ? (c.total > 0 ? 'new' : '—') : `${pct > 0 ? '+' : ''}${pct}%`
+                    const avg = rollingMap[c.category] || 0
+                    const avgBaseline = scalePrior(avg)
+                    const vsAvgAmt = avgBaseline ? c.total - avgBaseline : null
+                    const vsAvgPct = avgBaseline ? Math.round((c.total - avgBaseline) / avgBaseline * 100) : null
+                    const vsAvgCls = vsAvgPct == null ? 'flat' : vsAvgPct > 2 ? 'up' : vsAvgPct < -2 ? 'down' : 'flat'
+                    const vsAvgStr = vsAvgPct == null ? '—' : `${vsAvgAmt > 0 ? '+' : ''}${fmt(vsAvgAmt)} (${vsAvgPct > 0 ? '+' : ''}${vsAvgPct}%)`
                     return (
                       <tr key={c.category}>
                         <td>{c.category}</td>
                         <td>{fmt(c.total)}</td>
                         <td className="prior">{prior ? fmt(prior) : '$0'}</td>
                         <td className={cls}>{pctStr}</td>
+                        <td className="prior">{avg ? fmt(avg) : '—'}</td>
+                        <td className={vsAvgCls}>{vsAvgStr}</td>
                       </tr>
                     )
                   })}
-                  <tr>
-                    <td>Total</td>
-                    <td>{fmt(visibleTotal)}</td>
-                    <td className="prior">{fmt(priorVisibleTotal)}</td>
-                    <td className={totalPct == null ? 'flat' : totalPct > 2 ? 'up' : totalPct < -2 ? 'down' : 'flat'}>
-                      {totalPct != null ? `${totalPct > 0 ? '+' : ''}${totalPct}%` : '—'}
-                    </td>
-                  </tr>
+                  {(() => {
+                    const visibleRollingTotal = breakdown.reduce((s, c) => s + (rollingMap[c.category] || 0), 0)
+                    const rollingBaseline = scalePrior(visibleRollingTotal)
+                    const vsAvgAmt = rollingBaseline ? visibleTotal - rollingBaseline : null
+                    const vsAvgPct = rollingBaseline ? Math.round((visibleTotal - rollingBaseline) / rollingBaseline * 100) : null
+                    const vsAvgCls = vsAvgPct == null ? 'flat' : vsAvgPct > 2 ? 'up' : vsAvgPct < -2 ? 'down' : 'flat'
+                    const vsAvgStr = vsAvgPct == null ? '—' : `${vsAvgAmt > 0 ? '+' : ''}${fmt(vsAvgAmt)} (${vsAvgPct > 0 ? '+' : ''}${vsAvgPct}%)`
+                    return (
+                      <tr>
+                        <td>Total</td>
+                        <td>{fmt(visibleTotal)}</td>
+                        <td className="prior">{fmt(priorVisibleTotal)}</td>
+                        <td className={totalPct == null ? 'flat' : totalPct > 2 ? 'up' : totalPct < -2 ? 'down' : 'flat'}>
+                          {totalPct != null ? `${totalPct > 0 ? '+' : ''}${totalPct}%` : '—'}
+                        </td>
+                        <td className="prior">{visibleRollingTotal ? fmt(visibleRollingTotal) : '—'}</td>
+                        <td className={vsAvgCls}>{vsAvgStr}</td>
+                      </tr>
+                    )
+                  })()}
                 </tbody>
               </table>
             </div>
