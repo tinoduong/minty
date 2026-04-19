@@ -27,7 +27,11 @@ def list_transactions(
     account_id: Optional[int] = Query(default=None),
     category_id: Optional[int] = Query(default=None),
     month: Optional[str] = Query(default=None, description="YYYY-MM"),
+    date_from: Optional[str] = Query(default=None, description="YYYY-MM-DD"),
+    date_to: Optional[str] = Query(default=None, description="YYYY-MM-DD"),
     search: Optional[str] = Query(default=None),
+    sort_by: Optional[str] = Query(default=None, description="date|merchant|amount"),
+    sort_dir: Optional[str] = Query(default=None, description="asc|desc"),
     limit: int = Query(default=100, le=500),
     offset: int = Query(default=0),
 ):
@@ -43,6 +47,12 @@ def list_transactions(
     if month:
         where.append("strftime('%Y-%m', t.date) = ?")
         params.append(month)
+    if date_from:
+        where.append("t.date >= ?")
+        params.append(date_from)
+    if date_to:
+        where.append("t.date <= ?")
+        params.append(date_to)
     if search:
         where.append("(upper(t.merchant_raw) LIKE upper(?) OR c.name LIKE ?)")
         params.extend([f"%{search}%", f"%{search}%"])
@@ -70,7 +80,9 @@ def list_transactions(
                 LEFT JOIN categories c ON c.id = t.category_id
                 LEFT JOIN categories sc ON sc.id = t.subcategory_id
                 WHERE {where_clause}
-                ORDER BY t.date DESC, t.id DESC
+                ORDER BY {
+                    {'merchant': 't.merchant_raw', 'amount': 't.amount'}.get(sort_by, 't.date')
+                } {'ASC' if sort_dir == 'asc' else 'DESC'}, t.id DESC
                 LIMIT ? OFFSET ?""",
             [*params, limit, offset],
         ).fetchall()

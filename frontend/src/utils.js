@@ -82,6 +82,23 @@ export function pivotOverTime(rows) {
   }
 }
 
+export function fmtISO(date) {
+  return date.toISOString().slice(0, 10)
+}
+
+export function getMonWeekStart(date = new Date()) {
+  const d = new Date(date)
+  const day = d.getDay()
+  d.setDate(d.getDate() - (day === 0 ? 6 : day - 1))
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+export function recentYears(count = 5) {
+  const y = new Date().getFullYear()
+  return Array.from({ length: count }, (_, i) => String(y - i))
+}
+
 export function getHashParams() {
   const search = window.location.hash.split('?')[1] || ''
   return new URLSearchParams(search)
