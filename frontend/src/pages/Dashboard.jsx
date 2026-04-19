@@ -2,20 +2,24 @@ import { useState, useEffect, useCallback } from 'react'
 import { Doughnut, Line } from 'react-chartjs-2'
 import { api } from '../api'
 import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams } from '../utils'
+import { usePrivacy } from '../PrivacyContext'
 
 const PERIODS = ['Weekly', 'Monthly', 'Quarterly', 'Yearly']
 const PERIOD_WORD = { Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' }
 const TREND_TAG  = { Weekly: 'WoW', Monthly: 'MoM', Quarterly: 'QoQ', Yearly: 'YoY' }
 
-const SCALE_OPTS = {
-  x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#999', font: { size: 11 } } },
-  y: {
-    grid: { color: 'rgba(0,0,0,0.05)' },
-    ticks: { color: '#999', font: { size: 11 }, callback: v => '$' + v.toLocaleString() },
-  },
+function scaleOpts(privacy) {
+  return {
+    x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#999', font: { size: 11 } } },
+    y: {
+      grid: { color: 'rgba(0,0,0,0.05)' },
+      ticks: { color: '#999', font: { size: 11 }, callback: v => privacy ? '••••' : '$' + v.toLocaleString() },
+    },
+  }
 }
 
 export default function Dashboard() {
+  const privacy = usePrivacy()
   const [period, setPeriod] = useState(() => {
     const p = getHashParams().get('period')
     return PERIODS.find(x => x.toLowerCase() === p?.toLowerCase()) || 'Monthly'
@@ -180,8 +184,10 @@ export default function Dashboard() {
                   ))}
                   {allCats.length > 0 && (
                     <div className="pie-row-item pie-total-row">
+                      <span className="swatch" style={{ visibility: 'hidden' }} />
                       <span className="pie-cat" style={{ fontWeight: 500, color: '#1a1a1a' }}>Total</span>
                       <span className="pie-amt" style={{ fontWeight: 500 }}>{fmt(visibleTotal)}</span>
+                      <span className="pie-pct" />
                     </div>
                   )}
                 </div>
@@ -236,7 +242,7 @@ export default function Dashboard() {
                   responsive: true,
                   maintainAspectRatio: false,
                   plugins: { legend: { display: false } },
-                  scales: SCALE_OPTS,
+                  scales: scaleOpts(privacy),
                 }}
               />
             </div>
@@ -251,7 +257,7 @@ export default function Dashboard() {
                   responsive: true,
                   maintainAspectRatio: false,
                   plugins: { legend: { display: false } },
-                  scales: SCALE_OPTS,
+                  scales: scaleOpts(privacy),
                 }}
               />
             </div>
