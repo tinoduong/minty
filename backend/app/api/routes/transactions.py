@@ -50,12 +50,13 @@ def list_transactions(
     where_clause = " AND ".join(where)
 
     with get_db() as conn:
-        total = conn.execute(
-            f"""SELECT COUNT(*) FROM transactions t
+        agg = conn.execute(
+            f"""SELECT COUNT(*), COALESCE(SUM(t.amount), 0) FROM transactions t
                 LEFT JOIN categories c ON c.id = t.category_id
                 WHERE {where_clause}""",
             params,
-        ).fetchone()[0]
+        ).fetchone()
+        total, total_amount = agg[0], agg[1]
 
         rows = conn.execute(
             f"""SELECT t.id, t.date, t.merchant_raw, t.amount, t.direction,
@@ -74,7 +75,7 @@ def list_transactions(
             [*params, limit, offset],
         ).fetchall()
 
-    return {"total": total, "transactions": [dict(r) for r in rows]}
+    return {"total": total, "total_amount": round(total_amount, 2), "transactions": [dict(r) for r in rows]}
 
 
 @router.patch("/{tx_id}")

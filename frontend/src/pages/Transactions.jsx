@@ -3,21 +3,26 @@ import { api } from '../api'
 import { fmt, fmtDate, recentMonths } from '../utils'
 
 const MONTHS = [{ value: '', label: 'All time' }, ...recentMonths(18)]
+const PAGE_SIZES = [25, 50, 100]
 
 export default function Transactions() {
-  const [search, setSearch]     = useState('')
+  const [search, setSearch]       = useState('')
   const [accountId, setAccountId] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [month, setMonth]       = useState('')
-  const [data, setData]         = useState({ total: 0, transactions: [] })
-  const [accounts, setAccounts] = useState([])
+  const [month, setMonth]         = useState('')
+  const [page, setPage]           = useState(1)
+  const [pageSize, setPageSize]   = useState(50)
+  const [data, setData]           = useState({ total: 0, transactions: [] })
+  const [accounts, setAccounts]   = useState([])
   const [categories, setCategories] = useState([])
-  const [editId, setEditId]     = useState(null)
-  const [editCat, setEditCat]   = useState('')
-  const [loading, setLoading]   = useState(true)
-  const [error, setError]       = useState(null)
-  const [saving, setSaving]     = useState(false)
+  const [editId, setEditId]       = useState(null)
+  const [editCat, setEditCat]     = useState('')
+  const [loading, setLoading]     = useState(true)
+  const [error, setError]         = useState(null)
+  const [saving, setSaving]       = useState(false)
   const [ruleConfirm, setRuleConfirm] = useState(null)
+
+  const resetPage = (setter) => (val) => { setter(val); setPage(1) }
 
   useEffect(() => {
     Promise.all([api.getAccounts(), api.getCategories()]).then(([accts, cats]) => {
@@ -30,14 +35,14 @@ export default function Transactions() {
     setLoading(true)
     setError(null)
     try {
-      const res = await api.getTransactions({ search, account_id: accountId, category_id: categoryId, month, limit: 200 })
+      const res = await api.getTransactions({ search, account_id: accountId, category_id: categoryId, month, limit: pageSize, offset: (page - 1) * pageSize })
       setData(res)
     } catch (e) {
       setError(e.message)
     } finally {
       setLoading(false)
     }
-  }, [search, accountId, categoryId, month])
+  }, [search, accountId, categoryId, month, page, pageSize])
 
   useEffect(() => { load() }, [load])
 
@@ -68,7 +73,6 @@ export default function Transactions() {
   }
 
   const uncategorizedCount = data.transactions.filter(t => t.category === 'Uncategorized').length
-  const total = data.transactions.reduce((s, t) => s + t.amount, 0)
 
   return (
     <>
@@ -96,34 +100,45 @@ export default function Transactions() {
             className="search-input"
             placeholder="Search merchant or category..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => resetPage(setSearch)(e.target.value)}
           />
-          <select value={accountId} onChange={e => setAccountId(e.target.value)}>
+          <select value={accountId} onChange={e => resetPage(setAccountId)(e.target.value)}>
             <option value="">All accounts</option>
             {accounts.map(a => (
               <option key={a.id} value={a.id}>{a.nickname}{a.last4 && a.last4 !== '0000' ? ` ···${a.last4}` : ''}</option>
             ))}
           </select>
-          <select value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+          <select value={categoryId} onChange={e => resetPage(setCategoryId)(e.target.value)}>
             <option value="">All categories</option>
             {categories.map(c => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
-          <select value={month} onChange={e => setMonth(e.target.value)}>
+          <select value={month} onChange={e => resetPage(setMonth)(e.target.value)}>
             {MONTHS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         </div>
 
         <div className="summary-row">
           <div className="summary-pill"><strong>{data.total.toLocaleString()}</strong> transactions</div>
-          <div className="summary-pill"><strong>{fmt(total)}</strong> total</div>
+          <div className="summary-pill"><strong>{fmt(data.total_amount || 0)}</strong> total</div>
           {uncategorizedCount > 0 && (
             <div className="summary-pill"><strong>{uncategorizedCount}</strong> uncategorized</div>
           )}
         </div>
 
         {error && <div className="error-msg">{error}</div>}
+
+        <div className="pagination" style={{ borderTop: 'none', marginTop: 0, paddingTop: 0, marginBottom: '0.75rem', justifyContent: 'flex-start' }}>
+          <div className="page-size-toggle">
+            {PAGE_SIZES.map(s => (
+              <button key={s} className={`pill${pageSize === s ? ' active' : ''}`} onClick={() => { setPageSize(s); setPage(1) }}>{s}</button>
+            ))}
+          </div>
+          <button className="btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>← Prev</button>
+          <span className="page-info">{data.total > 0 ? `Page ${page} of ${Math.ceil(data.total / pageSize)}` : ''}</span>
+          <button className="btn" disabled={page >= Math.ceil(data.total / pageSize)} onClick={() => setPage(p => p + 1)}>Next →</button>
+        </div>
 
         {loading ? (
           <div className="empty-state">Loading...</div>
@@ -169,6 +184,7 @@ export default function Transactions() {
             </div>
           ))
         )}
+
       </div>
     </>
   )
