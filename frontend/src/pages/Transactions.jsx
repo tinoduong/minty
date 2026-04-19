@@ -173,13 +173,18 @@ export default function Transactions() {
         {/* ── Filter section ── */}
         <div className="tx-filters">
           <div className="filter-row" style={{ marginBottom: 8 }}>
-            <input
-              type="text"
-              className="search-input"
-              placeholder="Search merchant or category..."
-              value={search}
-              onChange={e => resetPage(setSearch)(e.target.value)}
-            />
+            <div className="search-wrap">
+              <input
+                type="text"
+                className="search-input"
+                placeholder="Search merchant or category..."
+                value={search}
+                onChange={e => resetPage(setSearch)(e.target.value)}
+              />
+              {search && (
+                <button className="search-clear" onClick={() => resetPage(setSearch)('')}>✕</button>
+              )}
+            </div>
             <select value={accountId} onChange={e => resetPage(setAccountId)(e.target.value)}>
               <option value="">All accounts</option>
               {accounts.map(a => (

@@ -183,6 +183,8 @@ body.privacy .trend-table td:not(:first-child) {
 
 .trend-table .up   { color: #a32d2d; }
 .trend-table .down { color: #0f6e56; }
+.cat-link { cursor: pointer; color: #378ADD; text-decoration: underline; text-decoration-color: #c0d8f0; text-underline-offset: 2px; }
+.cat-link:hover { text-decoration-color: #378ADD; }
 
 
 /* ── Transactions ── */
@@ -445,7 +447,10 @@ input[type="text"]:focus, .inline-input:focus, select:focus {
   outline: none;
   border-color: #85b7eb;
 }
-.search-input { font-size: 13px !important; flex: 1; min-width: 180px; padding: 6px 10px !important; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; display: flex; align-items: center; }
+.search-input { font-size: 13px !important; width: 100%; padding: 6px 30px 6px 10px !important; }
+.search-clear { position: absolute; right: 8px; background: none; border: none; cursor: pointer; color: #aaa; font-size: 12px; line-height: 1; padding: 0; }
+.search-clear:hover { color: #555; }
 
 /* ── Modal ── */
 .modal-overlay {

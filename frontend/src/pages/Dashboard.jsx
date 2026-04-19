@@ -83,6 +83,23 @@ export default function Dashboard() {
     return next
   })
 
+  const navigateToCat = (categoryId) => {
+    const params = new URLSearchParams({ category_id: categoryId })
+    if (period === 'Monthly') {
+      params.set('time', 'month')
+      params.set('month', selectedMonth)
+    } else if (period === 'Yearly') {
+      params.set('time', 'year')
+      params.set('year', selectedYear)
+    } else if (period === 'Weekly') {
+      params.set('time', 'week')
+    } else {
+      params.set('time', 'all')
+    }
+    history.pushState(null, '', '#transactions?' + params.toString())
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }
+
   const periodTotals = {}
   ;(data?.category_breakdown || []).forEach(c => { periodTotals[c.category] = c.total })
 
@@ -293,7 +310,7 @@ export default function Dashboard() {
                     const vsAvgStr = vsAvgPct == null ? '—' : `${vsAvgAmt > 0 ? '+' : ''}${fmt(vsAvgAmt)} (${vsAvgPct > 0 ? '+' : ''}${vsAvgPct}%)`
                     return (
                       <tr key={c.category}>
-                        <td>{c.category}</td>
+                        <td><span className="cat-link" onClick={() => navigateToCat(c.category_id)}>{c.category}</span></td>
                         <td>{fmt(c.total)}</td>
                         <td className="prior">{prior ? fmt(prior) : '$0'}</td>
                         <td className={cls}>{pctStr}</td>
