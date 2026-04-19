@@ -195,7 +195,7 @@ export default function Dashboard() {
             </div>
 
             <div className="card" style={{ marginBottom: 0 }}>
-              <div className="card-title">{TREND_TAG[period]} trend</div>
+              <div className="card-title"><span style={{ textTransform: 'none' }}>{TREND_TAG[period]}</span> trend</div>
               <table className="trend-table">
                 <thead>
                   <tr>
