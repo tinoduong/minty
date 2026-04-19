@@ -225,7 +225,17 @@ def dashboard(
         categories = _spending_by_category(conn, date_filter, params)
         prior_categories = _spending_by_category(conn, prior_filter, prior_params)
         rolling_avg = _rolling_avg_by_category(conn, period, current_bucket, n=4)
-        over_time = _spending_over_time(conn, period, "1=1", [])
+        if period == "monthly":
+            ot_filter, ot_params = "strftime('%Y-%m', t.date) <= ?", [m]
+        elif period == "yearly":
+            ot_filter, ot_params = "strftime('%Y', t.date) <= ?", [y]
+        elif period == "weekly":
+            ot_filter, ot_params = "strftime('%Y-%W', t.date) <= ?", [cur_week]
+        else:  # quarterly — cap at end of current quarter's last month
+            cap_month = cur_qi * 3 + 3
+            ot_filter = f"(strftime('%Y', t.date) < '{cur_year}' OR (strftime('%Y', t.date) = '{cur_year}' AND CAST(strftime('%m', t.date) AS INTEGER) <= {cap_month}))"
+            ot_params = []
+        over_time = _spending_over_time(conn, period, ot_filter, ot_params)
         metrics = _metric_cards(conn, date_filter, params, prior_filter, prior_params)
 
     if period == "monthly":

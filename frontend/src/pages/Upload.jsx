@@ -83,7 +83,8 @@ export default function Upload() {
   }
 
   const acct = (id) => accounts.find(a => a.id === Number(id))
-  const acctLabel = (id) => { const a = acct(id); return a ? `${a.nickname} ···${a.last4}` : '' }
+  const last4Suffix = (a) => a.last4 && a.last4 !== '0000' ? ` ···${a.last4}` : ''
+  const acctLabel = (id) => { const a = acct(id); return a ? `${a.nickname}${last4Suffix(a)}` : '' }
   const acctClass = (id) => { const a = acct(id); return a ? acctTypeClass(a.type) : 't-bank' }
 
   return (
@@ -132,7 +133,7 @@ export default function Upload() {
               <div className="bar-controls">
                 <select value={item.accountId} onChange={e => updatePending(item.id, 'accountId', e.target.value)}>
                   {accounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.nickname} ···{a.last4}</option>
+                    <option key={a.id} value={a.id}>{a.nickname}{last4Suffix(a)}</option>
                   ))}
                 </select>
                 <select value={item.fileType} onChange={e => updatePending(item.id, 'fileType', e.target.value)}>
@@ -157,7 +158,7 @@ export default function Upload() {
             <div key={f.id || i} className="file-row">
               <span className="file-name">{f.filename}</span>
               <span className={`acct-type ${f.status === 'processing' ? 't-bank' : acctClass(f.account_id)}`}>
-                {f.nickname ? `${f.nickname} ···${f.last4}` : acctLabel(f.account_id) || f.file_type}
+                {f.nickname ? `${f.nickname}${last4Suffix(f)}` : acctLabel(f.account_id) || f.file_type}
               </span>
               <span className="file-detail">
                 {f.period_start && f.period_end

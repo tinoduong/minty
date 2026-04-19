@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Doughnut, Line } from 'react-chartjs-2'
 import { api } from '../api'
-import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams } from '../utils'
+import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams, recentMonths, recentYears } from '../utils'
 import { usePrivacy } from '../PrivacyContext'
+
+const MONTHS = recentMonths(24)
+const YEARS  = recentYears(5)
 
 const PERIODS = ['Weekly', 'Monthly', 'Quarterly', 'Yearly']
 const PERIOD_WORD = { Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' }
@@ -24,6 +27,8 @@ export default function Dashboard() {
     const p = getHashParams().get('period')
     return PERIODS.find(x => x.toLowerCase() === p?.toLowerCase()) || 'Monthly'
   })
+  const [selectedMonth, setSelectedMonth] = useState(() => getHashParams().get('month') || MONTHS[0].value)
+  const [selectedYear, setSelectedYear]   = useState(() => getHashParams().get('year')  || YEARS[0])
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -34,21 +39,26 @@ export default function Dashboard() {
     setError(null)
     try {
       const params = { period: period.toLowerCase() }
+      if (period === 'Monthly') params.month = selectedMonth
+      if (period === 'Yearly')  params.year  = selectedYear
       const res = await api.getDashboard(params)
       setData(res)
-      if (visible.size === 0 && res.category_breakdown.length) {
-        setVisible(new Set(res.category_breakdown.map(c => c.category)))
-      }
+      setVisible(new Set(res.category_breakdown.map(c => c.category)))
     } catch (e) {
       setError(e.message)
     } finally {
       setLoading(false)
     }
-  }, [period])
+  }, [period, selectedMonth, selectedYear])
 
   useEffect(() => { load() }, [load])
 
-  useEffect(() => { setHashParams({ period: period.toLowerCase() }) }, [period])
+  useEffect(() => {
+    const params = { period: period.toLowerCase() }
+    if (period === 'Monthly') params.month = selectedMonth
+    if (period === 'Yearly')  params.year  = selectedYear
+    setHashParams(params)
+  }, [period, selectedMonth, selectedYear])
 
   const toggleCat = cat => setVisible(prev => {
     const next = new Set(prev)
@@ -95,11 +105,9 @@ export default function Dashboard() {
 
   const catChartData = {
     labels: overTime.labels,
-    datasets: overTime.datasets.map(ds => ({
-      ...ds,
-      borderDash: catDash(ds.label),
-      hidden: !visible.has(ds.label),
-    })),
+    datasets: overTime.datasets
+      .filter(ds => visible.has(ds.label))
+      .map(ds => ({ ...ds, borderDash: catDash(ds.label) })),
   }
 
   const fraction = data?.period_fraction ?? 1
@@ -107,13 +115,16 @@ export default function Dashboard() {
 
   const scalePrior = v => isPartial ? v * fraction : v
 
-  const fullTotal = allCats.reduce((s, c) => s + c.total, 0)
   const visibleTotal = breakdown.reduce((s, c) => s + c.total, 0)
   const priorVisibleTotal = breakdown.reduce((s, c) => s + (priorMap[c.category] || 0), 0)
   const priorVisibleBaseline = scalePrior(priorVisibleTotal)
   const totalPct = priorVisibleBaseline ? Math.round((visibleTotal - priorVisibleBaseline) / priorVisibleBaseline * 100) : null
 
-  const periodLabel = `this ${PERIOD_WORD[period]}`
+  const periodLabel = period === 'Monthly'
+    ? (MONTHS.find(m => m.value === selectedMonth)?.label || selectedMonth)
+    : period === 'Yearly'
+    ? selectedYear
+    : `this ${PERIOD_WORD[period]}`
 
   return (
     <>
@@ -124,6 +135,16 @@ export default function Dashboard() {
         {PERIODS.map(p => (
           <button key={p} className={`pill${period === p ? ' active' : ''}`} onClick={() => setPeriod(p)}>{p}</button>
         ))}
+        {period === 'Monthly' && (
+          <select className="period-select" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}>
+            {MONTHS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+        )}
+        {period === 'Yearly' && (
+          <select className="period-select" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
+            {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        )}
       </div>
 
       <div className="legend-row">
@@ -188,7 +209,7 @@ export default function Dashboard() {
                       <span className="swatch" style={{ background: catColor(c.category) }} />
                       <span className="pie-cat">{c.category}</span>
                       <span className="pie-amt">{fmt(c.total)}</span>
-                      <span className="pie-pct">{fullTotal ? Math.round(c.total / fullTotal * 100) : 0}%</span>
+                      <span className="pie-pct">{visibleTotal ? Math.round(c.total / visibleTotal * 100) : 0}%</span>
                     </div>
                   ))}
                   {allCats.length > 0 && (
@@ -209,8 +230,8 @@ export default function Dashboard() {
                 <thead>
                   <tr>
                     <th>Category</th>
-                    <th>This {PERIOD_WORD[period]}</th>
-                    <th>Last {PERIOD_WORD[period]}</th>
+                    <th>{periodLabel}</th>
+                    <th>Prior {PERIOD_WORD[period]}</th>
                     <th>{isPartial ? 'Proj. delta' : 'Change'}</th>
                     <th>4-{PERIOD_WORD[period]} avg</th>
                     <th>{isPartial ? 'Proj. vs avg' : 'vs avg'}</th>
@@ -221,13 +242,13 @@ export default function Dashboard() {
                     const prior = priorMap[c.category] || 0
                     const priorBaseline = scalePrior(prior)
                     const pct = priorBaseline ? Math.round((c.total - priorBaseline) / priorBaseline * 100) : null
-                    const cls = pct == null ? 'flat' : pct > 2 ? 'up' : pct < -2 ? 'down' : 'flat'
+                    const cls = pct == null ? 'flat' : pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat'
                     const pctStr = pct == null ? (c.total > 0 ? 'new' : '—') : `${pct > 0 ? '+' : ''}${pct}%`
                     const avg = rollingMap[c.category] || 0
                     const avgBaseline = scalePrior(avg)
                     const vsAvgAmt = avgBaseline ? c.total - avgBaseline : null
                     const vsAvgPct = avgBaseline ? Math.round((c.total - avgBaseline) / avgBaseline * 100) : null
-                    const vsAvgCls = vsAvgPct == null ? 'flat' : vsAvgPct > 2 ? 'up' : vsAvgPct < -2 ? 'down' : 'flat'
+                    const vsAvgCls = vsAvgPct == null ? 'flat' : vsAvgPct > 0 ? 'up' : vsAvgPct < 0 ? 'down' : 'flat'
                     const vsAvgStr = vsAvgPct == null ? '—' : `${vsAvgAmt > 0 ? '+' : ''}${fmt(vsAvgAmt)} (${vsAvgPct > 0 ? '+' : ''}${vsAvgPct}%)`
                     return (
                       <tr key={c.category}>
@@ -245,14 +266,14 @@ export default function Dashboard() {
                     const rollingBaseline = scalePrior(visibleRollingTotal)
                     const vsAvgAmt = rollingBaseline ? visibleTotal - rollingBaseline : null
                     const vsAvgPct = rollingBaseline ? Math.round((visibleTotal - rollingBaseline) / rollingBaseline * 100) : null
-                    const vsAvgCls = vsAvgPct == null ? 'flat' : vsAvgPct > 2 ? 'up' : vsAvgPct < -2 ? 'down' : 'flat'
+                    const vsAvgCls = vsAvgPct == null ? 'flat' : vsAvgPct > 0 ? 'up' : vsAvgPct < 0 ? 'down' : 'flat'
                     const vsAvgStr = vsAvgPct == null ? '—' : `${vsAvgAmt > 0 ? '+' : ''}${fmt(vsAvgAmt)} (${vsAvgPct > 0 ? '+' : ''}${vsAvgPct}%)`
                     return (
                       <tr>
                         <td>Total</td>
                         <td>{fmt(visibleTotal)}</td>
                         <td className="prior">{fmt(priorVisibleTotal)}</td>
-                        <td className={totalPct == null ? 'flat' : totalPct > 2 ? 'up' : totalPct < -2 ? 'down' : 'flat'}>
+                        <td className={totalPct == null ? 'flat' : totalPct > 0 ? 'up' : totalPct < 0 ? 'down' : 'flat'}>
                           {totalPct != null ? `${totalPct > 0 ? '+' : ''}${totalPct}%` : '—'}
                         </td>
                         <td className="prior">{visibleRollingTotal ? fmt(visibleRollingTotal) : '—'}</td>
