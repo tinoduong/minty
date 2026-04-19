@@ -109,19 +109,37 @@ def dashboard(
             prior_filter = "strftime('%Y', t.date) = ?"
             prior_params = [str(int(y) - 1)]
 
-        else:
-            # weekly / quarterly — use all available data, no prior comparison
-            date_filter = "1=1"
+        elif period == "weekly":
+            cur_week = conn.execute("SELECT strftime('%Y-%W', date('now'))").fetchone()[0]
+            prev_week = conn.execute("SELECT strftime('%Y-%W', date('now', '-7 days'))").fetchone()[0]
+            date_filter = "strftime('%Y-%W', t.date) = ?"
+            params = [cur_week]
+            prior_filter = "strftime('%Y-%W', t.date) = ?"
+            prior_params = [prev_week]
+
+        else:  # quarterly
+            cur_q = conn.execute(
+                "SELECT strftime('%Y', date('now')), ((CAST(strftime('%m', date('now')) AS INTEGER) - 1) / 3)"
+            ).fetchone()
+            cur_year, cur_qi = int(cur_q[0]), int(cur_q[1])
+            prev_year, prev_qi = (cur_year, cur_qi - 1) if cur_qi > 0 else (cur_year - 1, 3)
+            def _q_filter(y, qi):
+                m1 = qi * 3 + 1
+                m2 = m1 + 2
+                return f"(strftime('%Y', t.date) = '{y}' AND CAST(strftime('%m', t.date) AS INTEGER) BETWEEN {m1} AND {m2})"
+            date_filter = _q_filter(cur_year, cur_qi)
             params = []
-            prior_filter = "1=0"
+            prior_filter = _q_filter(prev_year, prev_qi)
             prior_params = []
 
         categories = _spending_by_category(conn, date_filter, params)
+        prior_categories = _spending_by_category(conn, prior_filter, prior_params)
         over_time = _spending_over_time(conn, period, "1=1", [])
         metrics = _metric_cards(conn, date_filter, params, prior_filter, prior_params)
 
     return {
         "metrics": metrics,
         "category_breakdown": categories,
+        "prior_category_breakdown": prior_categories,
         "spending_over_time": over_time,
     }

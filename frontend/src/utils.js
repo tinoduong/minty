@@ -1,3 +1,20 @@
+const CAT_PILL = {
+  Groceries:     { bg: '#e6f0fb', color: '#1a4a7a', border: '#85b7eb' },
+  Dining:        { bg: '#fbeae3', color: '#7a2a10', border: '#c05030' },
+  Shopping:      { bg: '#fef3e0', color: '#7a4a05', border: '#c08020' },
+  Home:          { bg: '#e1f5ee', color: '#085041', border: '#5dcaa5' },
+  Auto:          { bg: '#eeecfb', color: '#3c3489', border: '#9f99e0' },
+  Health:        { bg: '#fbeaf0', color: '#72243e', border: '#d4537e' },
+  Entertainment: { bg: '#f0f0ee', color: '#4a4a48', border: '#aaa' },
+  Travel:        { bg: '#e3eef8', color: '#1a4070', border: '#7baad5' },
+  Services:      { bg: '#f5f2d5', color: '#5a4a05', border: '#b5a642' },
+  Uncategorized: { bg: '#f0f0ee', color: '#666',    border: '#ccc' },
+}
+
+export function catPillStyle(name) {
+  return CAT_PILL[name] || { bg: '#f0f0ee', color: '#666', border: '#ccc' }
+}
+
 export const CAT_COLORS = {
   Groceries:     { line: '#378ADD', dash: [] },
   Dining:        { line: '#D85A30', dash: [5, 3] },
