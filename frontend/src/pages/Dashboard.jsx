@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Doughnut, Line } from 'react-chartjs-2'
 import { api } from '../api'
-import { fmt, catColor, catDash, catPillStyle, pivotOverTime } from '../utils'
+import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams } from '../utils'
 
 const PERIODS = ['Weekly', 'Monthly', 'Quarterly', 'Yearly']
 const PERIOD_WORD = { Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' }
@@ -16,7 +16,10 @@ const SCALE_OPTS = {
 }
 
 export default function Dashboard() {
-  const [period, setPeriod] = useState('Monthly')
+  const [period, setPeriod] = useState(() => {
+    const p = getHashParams().get('period')
+    return PERIODS.find(x => x.toLowerCase() === p?.toLowerCase()) || 'Monthly'
+  })
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -40,6 +43,8 @@ export default function Dashboard() {
   }, [period])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => { setHashParams({ period: period.toLowerCase() }) }, [period])
 
   const toggleCat = cat => setVisible(prev => {
     const next = new Set(prev)

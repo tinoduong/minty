@@ -82,6 +82,17 @@ export function pivotOverTime(rows) {
   }
 }
 
+export function getHashParams() {
+  const search = window.location.hash.split('?')[1] || ''
+  return new URLSearchParams(search)
+}
+
+export function setHashParams(params) {
+  const tab = window.location.hash.split('?')[0] || '#dashboard'
+  const search = new URLSearchParams(params).toString()
+  history.replaceState(null, '', tab + (search ? '?' + search : ''))
+}
+
 export const FILE_TYPES = [
   { value: 'chase_cc',      label: 'Chase CC' },
   { value: 'bofa_cc',       label: 'BofA CC' },

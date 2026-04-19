@@ -1,17 +1,17 @@
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '../api'
-import { fmt, fmtDate, recentMonths } from '../utils'
+import { fmt, fmtDate, recentMonths, getHashParams, setHashParams } from '../utils'
 
 const MONTHS = [{ value: '', label: 'All time' }, ...recentMonths(18)]
 const PAGE_SIZES = [25, 50, 100]
 
 export default function Transactions() {
-  const [search, setSearch]       = useState('')
-  const [accountId, setAccountId] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [month, setMonth]         = useState('')
-  const [page, setPage]           = useState(1)
-  const [pageSize, setPageSize]   = useState(50)
+  const [search, setSearch]       = useState(() => getHashParams().get('search') || '')
+  const [accountId, setAccountId] = useState(() => getHashParams().get('account_id') || '')
+  const [categoryId, setCategoryId] = useState(() => getHashParams().get('category_id') || '')
+  const [month, setMonth]         = useState(() => getHashParams().get('month') || '')
+  const [page, setPage]           = useState(() => parseInt(getHashParams().get('page') || '1'))
+  const [pageSize, setPageSize]   = useState(() => parseInt(getHashParams().get('page_size') || '50'))
   const [data, setData]           = useState({ total: 0, transactions: [] })
   const [accounts, setAccounts]   = useState([])
   const [categories, setCategories] = useState([])
@@ -45,6 +45,17 @@ export default function Transactions() {
   }, [search, accountId, categoryId, month, page, pageSize])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    const p = {}
+    if (search)     p.search      = search
+    if (accountId)  p.account_id  = accountId
+    if (categoryId) p.category_id = categoryId
+    if (month)      p.month       = month
+    if (page > 1)   p.page        = page
+    if (pageSize !== 50) p.page_size = pageSize
+    setHashParams(p)
+  }, [search, accountId, categoryId, month, page, pageSize])
 
   const openEdit = (tx) => {
     setEditId(tx.id)
