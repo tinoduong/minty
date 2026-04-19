@@ -1,0 +1,79 @@
+export const CAT_COLORS = {
+  Groceries:     { line: '#378ADD', dash: [] },
+  Dining:        { line: '#D85A30', dash: [5, 3] },
+  Shopping:      { line: '#EF9F27', dash: [2, 2] },
+  Home:          { line: '#1D9E75', dash: [8, 3] },
+  Auto:          { line: '#7F77DD', dash: [4, 4] },
+  Health:        { line: '#D4537E', dash: [6, 2, 2, 2] },
+  Entertainment: { line: '#888780', dash: [3, 3] },
+  Travel:        { line: '#5B9BD5', dash: [10, 3] },
+  Services:      { line: '#B5A642', dash: [7, 2] },
+  Uncategorized: { line: '#C0C0C0', dash: [2, 4] },
+}
+
+export function catColor(name) {
+  return CAT_COLORS[name]?.line || '#999'
+}
+
+export function catDash(name) {
+  return CAT_COLORS[name]?.dash || []
+}
+
+export function fmt(amount) {
+  return '$' + Number(amount || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+export function fmtDate(dateStr) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+export function recentMonths(count = 18) {
+  const months = []
+  const now = new Date()
+  for (let i = 0; i < count; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const label = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    months.push({ value, label })
+  }
+  return months
+}
+
+export function pivotOverTime(rows) {
+  const labels = [...new Set(rows.map(r => r.period_bucket))].sort()
+  const catNames = [...new Set(rows.map(r => r.category))]
+  const lookup = {}
+  rows.forEach(r => { lookup[`${r.period_bucket}|${r.category}`] = r.total })
+  return {
+    labels,
+    catNames,
+    datasets: catNames.map(cat => ({
+      label: cat,
+      data: labels.map(l => lookup[`${l}|${cat}`] || 0),
+      borderColor: catColor(cat),
+      borderDash: catDash(cat),
+      borderWidth: 2,
+      pointBackgroundColor: catColor(cat),
+      pointRadius: 3,
+      tension: 0.3,
+    })),
+  }
+}
+
+export const FILE_TYPES = [
+  { value: 'chase_cc',      label: 'Chase CC' },
+  { value: 'bofa_cc',       label: 'BofA CC' },
+  { value: 'bank_checking', label: 'Bank - Checking' },
+  { value: 'bank_savings',  label: 'Bank - Savings' },
+]
+
+export function acctTypeClass(type) {
+  if (type === 'credit') return 't-cc'
+  if (type === 'amazon')  return 't-amz'
+  return 't-bank'
+}

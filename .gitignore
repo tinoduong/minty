@@ -1,0 +1,20 @@
+# Project spec (local only)
+project-spec/
+
+# Python
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/data/*.db
+backend/logs/
+backend/.pytest_cache/
+backend/.server.pid
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.server.pid
+
+# macOS
+.DS_Store

@@ -1,0 +1,8 @@
+{
+  "db_path": "./data/finance.db",
+  "log_dir": "./logs",
+  "anthropic_api_key_env": "ANTHROPIC_API_KEY",
+  "llm_model": "claude-sonnet-4-6",
+  "llm_max_tokens": 2048,
+  "amazon_match_window_days": 3
+}
