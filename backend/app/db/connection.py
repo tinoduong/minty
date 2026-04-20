@@ -29,4 +29,14 @@ def init_db() -> None:
     _DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with get_db() as conn:
         conn.executescript(SCHEMA_SQL)
+        existing = {row[1] for row in conn.execute("PRAGMA table_info(accounts)")}
+        if "file_format" not in existing:
+            conn.execute("ALTER TABLE accounts ADD COLUMN file_format TEXT")
+            conn.commit()
+        conn.execute("""
+            UPDATE accounts SET file_format = 'boa_bank'
+            WHERE file_format IN ('bank_checking', 'bank_savings') OR
+                  (file_format IS NULL AND type IN ('checking', 'savings'))
+        """)
+        conn.commit()
         run_seed(conn)

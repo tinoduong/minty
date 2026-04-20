@@ -54,6 +54,13 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
+  updateAccount: (id, body) =>
+    call(`/accounts/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+
   getCategories: () => call('/categories'),
 
   createCategory: (body) =>

@@ -81,7 +81,7 @@ def _spending_over_time(conn, period: Period, date_filter: str, params: list) ->
     elif period == "monthly":
         bucket = "strftime('%Y-%m', t.date)"
     elif period == "quarterly":
-        bucket = "strftime('%Y-Q', t.date)"
+        bucket = "(strftime('%Y', t.date) || '-Q' || ((CAST(strftime('%m', t.date) AS INTEGER) + 2) / 3))"
     else:
         bucket = "strftime('%Y', t.date)"
 
@@ -173,6 +173,7 @@ def dashboard(
     period: Period = Query(default="monthly"),
     month: Optional[str] = Query(default=None, description="YYYY-MM for monthly"),
     year: Optional[str] = Query(default=None, description="YYYY for yearly"),
+    quarter: Optional[str] = Query(default=None, description="YYYY-Q# for quarterly"),
 ):
     with get_db() as conn:
         if period == "monthly":
@@ -207,10 +208,14 @@ def dashboard(
             current_bucket = cur_week
 
         else:  # quarterly
-            cur_q = conn.execute(
-                "SELECT strftime('%Y', date('now')), ((CAST(strftime('%m', date('now')) AS INTEGER) - 1) / 3)"
-            ).fetchone()
-            cur_year, cur_qi = int(cur_q[0]), int(cur_q[1])
+            if quarter:
+                cur_year, q_num = int(quarter.split("-Q")[0]), int(quarter.split("-Q")[1])
+                cur_qi = q_num - 1  # 0-indexed
+            else:
+                cur_q = conn.execute(
+                    "SELECT strftime('%Y', date('now')), ((CAST(strftime('%m', date('now')) AS INTEGER) - 1) / 3)"
+                ).fetchone()
+                cur_year, cur_qi = int(cur_q[0]), int(cur_q[1])
             prev_year, prev_qi = (cur_year, cur_qi - 1) if cur_qi > 0 else (cur_year - 1, 3)
             def _q_filter(y, qi):
                 m1 = qi * 3 + 1

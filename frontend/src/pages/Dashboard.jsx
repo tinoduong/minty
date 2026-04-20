@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Doughnut, Line } from 'react-chartjs-2'
 import { api } from '../api'
-import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams, recentMonths, recentYears } from '../utils'
+import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams, recentMonths, recentYears, recentQuarters } from '../utils'
 import { usePrivacy } from '../PrivacyContext'
 
-const MONTHS = recentMonths(24)
-const YEARS  = recentYears(5)
+const MONTHS   = recentMonths(24)
+const YEARS    = recentYears(5)
+const QUARTERS = recentQuarters(8)
 
-const NON_SPENDING = new Set(['Investments', 'Money Transfers', 'Taxes'])
+const NON_SPENDING = new Set(['Investments', 'Money Transfers', 'Taxes', 'Mortgage'])
 
 const PERIODS = ['Weekly', 'Monthly', 'Quarterly', 'Yearly']
 const PERIOD_WORD = { Weekly: 'week', Monthly: 'month', Quarterly: 'quarter', Yearly: 'year' }
@@ -57,8 +58,9 @@ export default function Dashboard() {
     const p = getHashParams().get('period')
     return PERIODS.find(x => x.toLowerCase() === p?.toLowerCase()) || 'Monthly'
   })
-  const [selectedMonth, setSelectedMonth] = useState(() => getHashParams().get('month') || MONTHS[0].value)
-  const [selectedYear, setSelectedYear]   = useState(() => getHashParams().get('year')  || YEARS[0])
+  const [selectedMonth,   setSelectedMonth]   = useState(() => getHashParams().get('month')   || MONTHS[0].value)
+  const [selectedYear,    setSelectedYear]    = useState(() => getHashParams().get('year')    || YEARS[0])
+  const [selectedQuarter, setSelectedQuarter] = useState(() => getHashParams().get('quarter') || QUARTERS[0].value)
   const [allCategories, setAllCategories] = useState([])
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -78,8 +80,9 @@ export default function Dashboard() {
     setError(null)
     try {
       const params = { period: period.toLowerCase() }
-      if (period === 'Monthly') params.month = selectedMonth
-      if (period === 'Yearly')  params.year  = selectedYear
+      if (period === 'Monthly')    params.month   = selectedMonth
+      if (period === 'Yearly')     params.year    = selectedYear
+      if (period === 'Quarterly')  params.quarter = selectedQuarter
       const res = await api.getDashboard(params)
       setData(res)
     } catch (e) {
@@ -87,16 +90,17 @@ export default function Dashboard() {
     } finally {
       setLoading(false)
     }
-  }, [period, selectedMonth, selectedYear])
+  }, [period, selectedMonth, selectedYear, selectedQuarter])
 
   useEffect(() => { load() }, [load])
 
   useEffect(() => {
     const params = { period: period.toLowerCase() }
-    if (period === 'Monthly') params.month = selectedMonth
-    if (period === 'Yearly')  params.year  = selectedYear
+    if (period === 'Monthly')   params.month   = selectedMonth
+    if (period === 'Yearly')    params.year    = selectedYear
+    if (period === 'Quarterly') params.quarter = selectedQuarter
     setHashParams(params)
-  }, [period, selectedMonth, selectedYear])
+  }, [period, selectedMonth, selectedYear, selectedQuarter])
 
   const toggleCat = cat => setVisible(prev => {
     const next = new Set(prev)
@@ -188,6 +192,8 @@ export default function Dashboard() {
     ? (MONTHS.find(m => m.value === selectedMonth)?.label || selectedMonth)
     : period === 'Yearly'
     ? selectedYear
+    : period === 'Quarterly'
+    ? (QUARTERS.find(q => q.value === selectedQuarter)?.label || selectedQuarter)
     : `this ${PERIOD_WORD[period]}`
 
   return (
@@ -207,6 +213,11 @@ export default function Dashboard() {
         {period === 'Yearly' && (
           <select className="period-select" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
             {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        )}
+        {period === 'Quarterly' && (
+          <select className="period-select" value={selectedQuarter} onChange={e => setSelectedQuarter(e.target.value)}>
+            {QUARTERS.map(q => <option key={q.value} value={q.value}>{q.label}</option>)}
           </select>
         )}
       </div>

@@ -7,7 +7,7 @@ from app.pipeline import run as run_pipeline
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
-FileType = Literal["chase_cc", "bofa_cc", "bank_checking", "bank_savings"]
+FileType = Literal["chase_cc", "bofa_cc", "boa_bank"]
 
 
 class UploadResult(BaseModel):

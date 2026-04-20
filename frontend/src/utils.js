@@ -99,6 +99,17 @@ export function recentYears(count = 5) {
   return Array.from({ length: count }, (_, i) => String(y - i))
 }
 
+export function recentQuarters(count = 8) {
+  const now = new Date()
+  let year = now.getFullYear()
+  let q = Math.floor(now.getMonth() / 3) + 1
+  return Array.from({ length: count }, () => {
+    const entry = { value: `${year}-Q${q}`, label: `Q${q} ${year}` }
+    if (--q === 0) { q = 4; year-- }
+    return entry
+  })
+}
+
 export function getHashParams() {
   const search = window.location.hash.split('?')[1] || ''
   return new URLSearchParams(search)
@@ -111,10 +122,9 @@ export function setHashParams(params) {
 }
 
 export const FILE_TYPES = [
-  { value: 'chase_cc',      label: 'Chase CC' },
-  { value: 'bofa_cc',       label: 'BofA CC' },
-  { value: 'bank_checking', label: 'Bank - Checking' },
-  { value: 'bank_savings',  label: 'Bank - Savings' },
+  { value: 'chase_cc', label: 'Chase CC' },
+  { value: 'bofa_cc',  label: 'BofA CC' },
+  { value: 'boa_bank', label: 'BofA Bank' },
 ]
 
 export function acctTypeClass(type) {

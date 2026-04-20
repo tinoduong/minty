@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
 
+const ACCOUNT_TYPES = [
+  'credit', 'checking', 'savings', 'amazon',
+  'investment', 'income', 'brokerage', 'retirement',
+]
+const OWNERS = ['joint', 'person_1', 'person_2']
+
+const FILE_FORMATS = ['chase_cc', 'bofa_cc', 'boa_bank']
+
+const BLANK_ACCOUNT = { nickname: '', last4: '0000', type: 'checking', owner: 'joint', file_format: 'bank_checking' }
+
 export default function Settings() {
   const [categories, setCategories] = useState([])
   const [expanded, setExpanded]     = useState(new Set())
@@ -14,7 +24,14 @@ export default function Settings() {
   const [error, setError]           = useState(null)
   const [saving, setSaving]         = useState(false)
 
-  const load = async () => {
+  const [accounts, setAccounts]         = useState([])
+  const [editingAcct, setEditingAcct]   = useState(null)
+  const [editAcctVal, setEditAcctVal]   = useState({})
+  const [newAcct, setNewAcct]           = useState(null)
+  const [acctError, setAcctError]       = useState(null)
+  const [acctSaving, setAcctSaving]     = useState(false)
+
+  const loadCats = async () => {
     try {
       const cats = await api.getCategories()
       setCategories(cats)
@@ -22,6 +39,17 @@ export default function Settings() {
       setError(e.message)
     }
   }
+
+  const loadAccounts = async () => {
+    try {
+      const accts = await api.getAccounts()
+      setAccounts(accts)
+    } catch (e) {
+      setAcctError(e.message)
+    }
+  }
+
+  const load = () => { loadCats(); loadAccounts() }
 
   useEffect(() => { load() }, [])
 
@@ -100,6 +128,41 @@ export default function Settings() {
   const mergeTargets = deleteModal
     ? topLevel.filter(c => c.id !== deleteModal.id && !c.parent_id)
     : []
+
+  const startEditAcct = (a) => {
+    setEditingAcct(a.id)
+    setEditAcctVal({ nickname: a.nickname, last4: a.last4, type: a.type, owner: a.owner })
+  }
+
+  const saveEditAcct = async (id) => {
+    setAcctSaving(true)
+    try {
+      await api.updateAccount(id, editAcctVal)
+      setEditingAcct(null)
+      loadAccounts()
+    } catch (e) { setAcctError(e.message) }
+    finally { setAcctSaving(false) }
+  }
+
+  const toggleActive = async (a) => {
+    setAcctSaving(true)
+    try {
+      await api.updateAccount(a.id, { active: !a.active })
+      loadAccounts()
+    } catch (e) { setAcctError(e.message) }
+    finally { setAcctSaving(false) }
+  }
+
+  const saveNewAcct = async () => {
+    if (!newAcct.nickname.trim()) return
+    setAcctSaving(true)
+    try {
+      await api.createAccount(newAcct)
+      setNewAcct(null)
+      loadAccounts()
+    } catch (e) { setAcctError(e.message) }
+    finally { setAcctSaving(false) }
+  }
 
   return (
     <>
@@ -235,6 +298,94 @@ export default function Settings() {
           </div>
         )
       })}
+
+      <div style={{ fontSize: 15, fontWeight: 500, marginTop: 32, marginBottom: 4 }}>Accounts</div>
+      <div className="page-sub">Add, edit, or deactivate accounts. Deactivated accounts are hidden from uploads.</div>
+
+      {acctError && <div className="error-msg">{acctError}</div>}
+
+      <div className="add-cat-row">
+        <button className="btn btn-primary" onClick={() => setNewAcct({ ...BLANK_ACCOUNT })}>
+          Add account
+        </button>
+      </div>
+
+      {newAcct && (
+        <div className="acct-row acct-edit-row">
+          <input
+            className="inline-input"
+            placeholder="Nickname"
+            value={newAcct.nickname}
+            onChange={e => setNewAcct(p => ({ ...p, nickname: e.target.value }))}
+          />
+          <input
+            className="inline-input acct-last4"
+            placeholder="Last 4"
+            maxLength={4}
+            value={newAcct.last4}
+            onChange={e => setNewAcct(p => ({ ...p, last4: e.target.value }))}
+          />
+          <select value={newAcct.type} onChange={e => setNewAcct(p => ({ ...p, type: e.target.value }))}>
+            {ACCOUNT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select value={newAcct.owner} onChange={e => setNewAcct(p => ({ ...p, owner: e.target.value }))}>
+            {OWNERS.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+          <select value={newAcct.file_format || ''} onChange={e => setNewAcct(p => ({ ...p, file_format: e.target.value }))}>
+            <option value=''>No parser</option>
+            {FILE_FORMATS.map(f => <option key={f} value={f}>{f}</option>)}
+          </select>
+          <button className="btn btn-primary" onClick={saveNewAcct} disabled={acctSaving}>Save</button>
+          <button className="btn" onClick={() => setNewAcct(null)}>Cancel</button>
+        </div>
+      )}
+
+      {accounts.map(a => (
+        <div key={a.id} className={`acct-row${a.active ? '' : ' acct-inactive'}`}>
+          {editingAcct === a.id ? (
+            <>
+              <input
+                className="inline-input"
+                value={editAcctVal.nickname}
+                onChange={e => setEditAcctVal(p => ({ ...p, nickname: e.target.value }))}
+              />
+              <input
+                className="inline-input acct-last4"
+                maxLength={4}
+                value={editAcctVal.last4}
+                onChange={e => setEditAcctVal(p => ({ ...p, last4: e.target.value }))}
+              />
+              <select value={editAcctVal.type} onChange={e => setEditAcctVal(p => ({ ...p, type: e.target.value }))}>
+                {ACCOUNT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <select value={editAcctVal.owner} onChange={e => setEditAcctVal(p => ({ ...p, owner: e.target.value }))}>
+                {OWNERS.map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <select value={editAcctVal.file_format || ''} onChange={e => setEditAcctVal(p => ({ ...p, file_format: e.target.value || null }))}>
+                <option value=''>No parser</option>
+                {FILE_FORMATS.map(f => <option key={f} value={f}>{f}</option>)}
+              </select>
+              <button className="btn btn-primary" onClick={() => saveEditAcct(a.id)} disabled={acctSaving}>Save</button>
+              <button className="btn" onClick={() => setEditingAcct(null)}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <span className="acct-nickname">{a.nickname}</span>
+              {a.last4 && a.last4 !== '0000' && <span className="acct-last4-display">···{a.last4}</span>}
+              <span className="acct-badge">{a.type}</span>
+              <span className="acct-badge acct-badge-owner">{a.owner}</span>
+              {a.file_format && <span className="acct-badge acct-badge-format">{a.file_format}</span>}
+              {!a.active && <span className="acct-badge acct-badge-inactive">inactive</span>}
+              <div className="acct-actions">
+                <button className="btn" onClick={() => startEditAcct(a)}>Edit</button>
+                <button className="btn" onClick={() => toggleActive(a)}>
+                  {a.active ? 'Deactivate' : 'Reactivate'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      ))}
     </>
   )
 }
