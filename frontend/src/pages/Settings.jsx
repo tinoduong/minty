@@ -244,7 +244,7 @@ export default function Settings() {
                 <span className="cat-name">{cat.name}</span>
               )}
 
-              {cat.protected && <span className="protected">protected</span>}
+              {!!cat.protected && <span className="protected">protected</span>}
 
               <div className="cat-actions" onClick={e => e.stopPropagation()}>
                 {!cat.protected && (
