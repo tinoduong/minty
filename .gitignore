@@ -1,6 +1,9 @@
 # Project spec (local only)
 project-spec/
 
+# Local config (contains secrets)
+backend/config.json
+
 # Python
 backend/.venv/
 backend/__pycache__/
