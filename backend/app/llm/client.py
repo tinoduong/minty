@@ -106,6 +106,9 @@ def generate_insights(month: str, spending_data: dict) -> Optional[dict]:
         )
 
         raw = response.content[0].text.strip()
+        log.info("llm_insights_raw", month=month, stop_reason=response.stop_reason, raw_preview=raw[:200])
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
         result = json.loads(raw)
 
         log.info(

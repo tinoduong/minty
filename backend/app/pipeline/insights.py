@@ -5,8 +5,10 @@ Builds a sanitized spending summary from the DB and calls the LLM to
 generate insight cards, which are stored in monthly_insights.
 """
 
+import calendar
 import json
 import sqlite3
+from datetime import date
 from typing import Optional
 
 from app.llm.client import generate_insights
@@ -60,32 +62,48 @@ def _build_spending_summary(conn: sqlite3.Connection, month: str) -> dict:
 
     year, mon = month.split("-")
     mon_int = int(mon)
-    prior1 = f"{year}-{mon_int-1:02d}" if mon_int > 1 else f"{int(year)-1}-12"
-    prior2_int = mon_int - 2 if mon_int > 2 else (mon_int + 10)
-    prior2_year = year if mon_int > 2 else str(int(year) - 1)
-    prior2 = f"{prior2_year}-{prior2_int:02d}"
+
+    def prior_month(base_year: int, base_mon: int, n: int) -> str:
+        m = base_mon - n
+        y = base_year
+        while m < 1:
+            m += 12
+            y -= 1
+        return f"{y}-{m:02d}"
 
     current = totals_for_month(month)
-    prior = totals_for_month(prior1)
-    prior2_totals = totals_for_month(prior2)
+    prior_months = [prior_month(int(year), mon_int, i) for i in range(1, 5)]
+    prior_totals = [totals_for_month(m) for m in prior_months]
 
-    # Three-month average per category
-    all_cats = set(current) | set(prior) | set(prior2_totals)
-    three_month_avg = {
-        cat: round(
-            (current.get(cat, 0) + prior.get(cat, 0) + prior2_totals.get(cat, 0)) / 3, 2
-        )
+    # Four prior month average per category (excludes current, matches dashboard)
+    all_cats = set(current) | set().union(*[set(p) for p in prior_totals])
+    four_month_avg = {
+        cat: round(sum(p.get(cat, 0) for p in prior_totals) / 4, 2)
         for cat in all_cats
     }
 
+    today = date.today()
+    current_ym = f"{today.year}-{today.month:02d}"
+    if month == current_ym:
+        fraction = today.day / calendar.monthrange(today.year, today.month)[1]
+    else:
+        fraction = 1.0
+
     raw_summary = {
         "month": month,
+        "period_fraction": round(fraction, 4),
         "category_totals": current,
-        "prior_month_totals": prior,
-        "three_month_avg": three_month_avg,
+        "prior_month_totals": prior_totals[0],
+        "four_month_avg": four_month_avg,
         "transaction_counts": counts_for_month(month),
         "top_merchants": top_merchants(month),
     }
+
+    if fraction < 0.99:
+        raw_summary["projected_category_totals"] = {
+            cat: round(total / fraction, 2)
+            for cat, total in current.items()
+        }
 
     return sanitize_spending_summary(raw_summary)
 

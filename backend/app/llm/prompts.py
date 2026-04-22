@@ -29,8 +29,9 @@ Focus on: trends vs prior periods, anomalies, subscription costs, and data quali
 Rules:
 - Be specific — include dollar amounts and percentages
 - Only reference data that is present in the input
-- Return a valid JSON object matching the schema exactly
+- Respond with ONLY the JSON object — no preamble, no explanation, no markdown fences
 - Do not mention account numbers, card numbers, or any identifying information
+- If period_fraction < 1.0, the month is not complete — use projected_category_totals (not category_totals) when comparing against prior_month_totals and four_month_avg; always note that figures are projected
 
 Response schema:
 {

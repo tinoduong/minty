@@ -1,5 +1,4 @@
 import json
-import os
 from pathlib import Path
 from dataclasses import dataclass
 
@@ -8,15 +7,10 @@ from dataclasses import dataclass
 class Settings:
     db_path: str
     log_dir: str
-    anthropic_api_key_env: str
+    anthropic_api_key: str
     llm_model: str
     llm_max_tokens: int
     amazon_match_window_days: int
-
-    @property
-    def anthropic_api_key(self) -> str:
-        key = os.environ.get(self.anthropic_api_key_env, "")
-        return key
 
 
 def _load() -> Settings:

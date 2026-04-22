@@ -33,7 +33,7 @@ def sanitize_spending_summary(summary: Dict[str, Any]) -> Dict[str, Any]:
     or any per-transaction detail.
     """
     allowed_keys = {
-        "month", "category_totals", "prior_month_totals",
-        "three_month_avg", "transaction_counts", "top_merchants"
+        "month", "period_fraction", "category_totals", "prior_month_totals",
+        "four_month_avg", "projected_category_totals", "transaction_counts", "top_merchants"
     }
     return {k: v for k, v in summary.items() if k in allowed_keys}

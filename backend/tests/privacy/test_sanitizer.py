@@ -90,16 +90,18 @@ class TestSanitizeForLlm:
 
 class TestSanitizeSpendingSummary:
     ALLOWED = {
-        "month", "category_totals", "prior_month_totals",
-        "three_month_avg", "transaction_counts", "top_merchants",
+        "month", "period_fraction", "category_totals", "prior_month_totals",
+        "four_month_avg", "projected_category_totals", "transaction_counts", "top_merchants",
     }
 
     def test_only_allowed_keys(self):
         raw = {
             "month": "2026-01",
+            "period_fraction": 1.0,
             "category_totals": {"Groceries": 500.0},
             "prior_month_totals": {},
-            "three_month_avg": {},
+            "four_month_avg": {},
+            "projected_category_totals": {},
             "transaction_counts": {},
             "top_merchants": [],
             "account_id": 1,           # must be stripped
@@ -115,11 +117,21 @@ class TestSanitizeSpendingSummary:
     def test_no_account_numbers_in_values(self):
         raw = {
             "month": "2026-01",
+            "period_fraction": 1.0,
             "category_totals": {"Groceries": 100.0},
             "prior_month_totals": {},
-            "three_month_avg": {},
+            "four_month_avg": {},
             "transaction_counts": {},
             "top_merchants": [{"merchant": "FAKE STORE", "total": 100.0}],
         }
         result = sanitize_spending_summary(raw)
         assert "1234567890123456" not in str(result)
+
+    def test_three_month_avg_stripped(self):
+        raw = {
+            "month": "2026-01",
+            "category_totals": {},
+            "three_month_avg": {"Groceries": 400.0},
+        }
+        result = sanitize_spending_summary(raw)
+        assert "three_month_avg" not in result
