@@ -49,16 +49,17 @@ def _build_spending_summary(conn: sqlite3.Connection, month: str) -> dict:
 
     def top_merchants(m: str, limit: int = 10) -> list:
         rows = conn.execute(
-            """SELECT merchant_raw, SUM(amount) as total, COUNT(*) as count
-               FROM transactions
-               WHERE transaction_type = 'spending'
-                 AND strftime('%Y-%m', date) = ?
-               GROUP BY upper(merchant_raw)
+            """SELECT t.merchant_raw, c.name as category, SUM(t.amount) as total, COUNT(*) as count
+               FROM transactions t
+               LEFT JOIN categories c ON c.id = t.category_id
+               WHERE t.transaction_type = 'spending'
+                 AND strftime('%Y-%m', t.date) = ?
+               GROUP BY upper(t.merchant_raw)
                ORDER BY total DESC
                LIMIT ?""",
             (m, limit),
         ).fetchall()
-        return [{"merchant": r["merchant_raw"], "total": round(r["total"], 2)} for r in rows]
+        return [{"merchant": r["merchant_raw"], "category": r["category"], "total": round(r["total"], 2)} for r in rows]
 
     year, mon = month.split("-")
     mon_int = int(mon)
