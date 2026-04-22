@@ -119,6 +119,15 @@ export default function Dashboard() {
       params.set('year', selectedYear)
     } else if (period === 'Weekly') {
       params.set('time', 'week')
+    } else if (period === 'Quarterly') {
+      const [y, q] = selectedQuarter.split('-Q')
+      const qNum = parseInt(q)
+      const startMonth = (qNum - 1) * 3 + 1
+      const endMonth = qNum * 3
+      const endDay = new Date(parseInt(y), endMonth, 0).getDate()
+      params.set('time', 'custom')
+      params.set('date_from', `${y}-${String(startMonth).padStart(2, '0')}-01`)
+      params.set('date_to', `${y}-${String(endMonth).padStart(2, '0')}-${endDay}`)
     } else {
       params.set('time', 'all')
     }
@@ -136,7 +145,7 @@ export default function Dashboard() {
 
   const spendingCats    = allCats.filter(c => !NON_SPENDING.has(c.category))
   const nonSpendingCats = allCats.filter(c =>  NON_SPENDING.has(c.category))
-  const breakdown = allCats.filter(c => visible.has(c.category))
+  const breakdown = allCats.filter(c => visible.has(c.category)).sort((a, b) => b.total - a.total)
 
   const priorMap = {}
   ;(data?.prior_category_breakdown || []).forEach(c => { priorMap[c.category] = c.total })
