@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Doughnut, Line } from 'react-chartjs-2'
 import { api } from '../api'
-import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams, recentMonths, recentYears, recentQuarters } from '../utils'
+import { fmt, catColor, catDash, catPillStyle, pivotOverTime, getHashParams, setHashParams, recentMonths, recentYears, recentQuarters, recentWeeks } from '../utils'
 import { usePrivacy } from '../PrivacyContext'
 
 const MONTHS   = recentMonths(24)
 const YEARS    = recentYears(5)
 const QUARTERS = recentQuarters(8)
+const WEEKS    = recentWeeks(52)
 
 const NON_SPENDING = new Set(['Investments', 'Money Transfers', 'Taxes', 'Mortgage'])
 
@@ -61,6 +62,7 @@ export default function Dashboard() {
   const [selectedMonth,   setSelectedMonth]   = useState(() => getHashParams().get('month')   || MONTHS[0].value)
   const [selectedYear,    setSelectedYear]    = useState(() => getHashParams().get('year')    || YEARS[0])
   const [selectedQuarter, setSelectedQuarter] = useState(() => getHashParams().get('quarter') || QUARTERS[0].value)
+  const [selectedWeek,    setSelectedWeek]    = useState(() => getHashParams().get('week')    || WEEKS[0].value)
   const [allCategories, setAllCategories] = useState([])
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -83,6 +85,7 @@ export default function Dashboard() {
       if (period === 'Monthly')    params.month   = selectedMonth
       if (period === 'Yearly')     params.year    = selectedYear
       if (period === 'Quarterly')  params.quarter = selectedQuarter
+      if (period === 'Weekly')     params.week    = selectedWeek
       const res = await api.getDashboard(params)
       setData(res)
     } catch (e) {
@@ -90,7 +93,7 @@ export default function Dashboard() {
     } finally {
       setLoading(false)
     }
-  }, [period, selectedMonth, selectedYear, selectedQuarter])
+  }, [period, selectedMonth, selectedYear, selectedQuarter, selectedWeek])
 
   useEffect(() => { load() }, [load])
 
@@ -99,8 +102,9 @@ export default function Dashboard() {
     if (period === 'Monthly')   params.month   = selectedMonth
     if (period === 'Yearly')    params.year    = selectedYear
     if (period === 'Quarterly') params.quarter = selectedQuarter
+    if (period === 'Weekly')    params.week    = selectedWeek
     setHashParams(params)
-  }, [period, selectedMonth, selectedYear, selectedQuarter])
+  }, [period, selectedMonth, selectedYear, selectedQuarter, selectedWeek])
 
   const toggleCat = cat => setVisible(prev => {
     const next = new Set(prev)
@@ -118,7 +122,13 @@ export default function Dashboard() {
       params.set('time', 'year')
       params.set('year', selectedYear)
     } else if (period === 'Weekly') {
+      const [wy, wn] = selectedWeek.split('-')
+      const jan1 = new Date(parseInt(wy), 0, 1)
+      const jan1Weekday = (jan1.getDay() + 6) % 7
+      const monday = new Date(jan1)
+      monday.setDate(jan1.getDate() - jan1Weekday + parseInt(wn) * 7)
       params.set('time', 'week')
+      params.set('week_start', monday.toISOString().slice(0, 10))
     } else if (period === 'Quarterly') {
       const [y, q] = selectedQuarter.split('-Q')
       const qNum = parseInt(q)
@@ -203,6 +213,8 @@ export default function Dashboard() {
     ? selectedYear
     : period === 'Quarterly'
     ? (QUARTERS.find(q => q.value === selectedQuarter)?.label || selectedQuarter)
+    : period === 'Weekly'
+    ? (WEEKS.find(w => w.value === selectedWeek)?.label || selectedWeek)
     : `this ${PERIOD_WORD[period]}`
 
   return (
@@ -227,6 +239,11 @@ export default function Dashboard() {
         {period === 'Quarterly' && (
           <select className="period-select" value={selectedQuarter} onChange={e => setSelectedQuarter(e.target.value)}>
             {QUARTERS.map(q => <option key={q.value} value={q.value}>{q.label}</option>)}
+          </select>
+        )}
+        {period === 'Weekly' && (
+          <select className="period-select" value={selectedWeek} onChange={e => setSelectedWeek(e.target.value)}>
+            {WEEKS.map(w => <option key={w.value} value={w.value}>{w.label}</option>)}
           </select>
         )}
       </div>
@@ -275,7 +292,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {loading ? (
+      {loading && !data ? (
         <div className="empty-state">Loading...</div>
       ) : (
         <>

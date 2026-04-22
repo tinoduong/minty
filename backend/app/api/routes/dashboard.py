@@ -1,5 +1,5 @@
 import calendar
-from datetime import date
+from datetime import date, datetime, timedelta
 from fastapi import APIRouter, Query
 from typing import Literal, Optional
 
@@ -168,12 +168,22 @@ def _period_fraction(period: Period, **kwargs) -> float:
     return 1.0
 
 
+def _prev_week_str(week_str: str) -> str:
+    year, wnum = int(week_str.split('-')[0]), int(week_str.split('-')[1])
+    if wnum == 0:
+        ref = date(year, 1, 1)
+    else:
+        ref = datetime.strptime(f"{year}-{wnum:02d}-1", "%Y-%W-%u").date()
+    return (ref - timedelta(days=7)).strftime('%Y-%W')
+
+
 @router.get("")
 def dashboard(
     period: Period = Query(default="monthly"),
     month: Optional[str] = Query(default=None, description="YYYY-MM for monthly"),
     year: Optional[str] = Query(default=None, description="YYYY for yearly"),
     quarter: Optional[str] = Query(default=None, description="YYYY-Q# for quarterly"),
+    week: Optional[str] = Query(default=None, description="YYYY-WW for weekly"),
 ):
     with get_db() as conn:
         if period == "monthly":
@@ -199,8 +209,8 @@ def dashboard(
             current_bucket = y
 
         elif period == "weekly":
-            cur_week = conn.execute("SELECT strftime('%Y-%W', date('now'))").fetchone()[0]
-            prev_week = conn.execute("SELECT strftime('%Y-%W', date('now', '-7 days'))").fetchone()[0]
+            cur_week = week or conn.execute("SELECT strftime('%Y-%W', date('now'))").fetchone()[0]
+            prev_week = _prev_week_str(cur_week)
             date_filter = "strftime('%Y-%W', t.date) = ?"
             params = [cur_week]
             prior_filter = "strftime('%Y-%W', t.date) = ?"

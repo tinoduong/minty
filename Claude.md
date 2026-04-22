@@ -36,7 +36,7 @@
 - `pages/Settings.jsx` — settings page
 - `pages/Upload.jsx` — CSV upload flow
 - `Nav.jsx` — top nav / routing (hash-based)
-- `utils.js` — shared helpers: `getHashParams`, `setHashParams`, `recentMonths/Years/Quarters`, `fmt`, `catColor`, `pivotOverTime`, etc.
+- `utils.js` — shared helpers: `getHashParams`, `setHashParams`, `recentMonths/Years/Quarters/Weeks`, `fmt`, `catColor`, `pivotOverTime`, etc.
 - `api.js` — all API calls (`getDashboard`, `getTransactions`, `getCategories`, `getAccounts`, etc.)
 - `PrivacyContext.jsx` — privacy blur toggle context
 - `components/Nav.jsx` — top nav / routing (hash-based)

@@ -94,6 +94,29 @@ export function getMonWeekStart(date = new Date()) {
   return d
 }
 
+export function recentWeeks(count = 12) {
+  const weeks = []
+  const today = new Date()
+  const day = today.getDay()
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1))
+  monday.setHours(0, 0, 0, 0)
+  for (let i = 0; i < count; i++) {
+    const mon = new Date(monday)
+    mon.setDate(monday.getDate() - i * 7)
+    const jan1 = new Date(mon.getFullYear(), 0, 1)
+    const jan1Weekday = (jan1.getDay() + 6) % 7
+    const dayOfYear = Math.floor((mon - jan1) / 86400000)
+    const weekNum = Math.floor((dayOfYear + jan1Weekday) / 7)
+    const value = `${mon.getFullYear()}-${String(weekNum).padStart(2, '0')}`
+    const sun = new Date(mon)
+    sun.setDate(mon.getDate() + 6)
+    const sunLabel = sun.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    weeks.push({ value, label: `W${weekNum} ${mon.getFullYear()}` })
+  }
+  return weeks
+}
+
 export function recentYears(count = 5) {
   const y = new Date().getFullYear()
   return Array.from({ length: count }, (_, i) => String(y - i))
