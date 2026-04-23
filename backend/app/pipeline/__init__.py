@@ -22,7 +22,7 @@ log = get_logger(__name__)
 FILE_TYPE_PARSERS = {
     "chase_cc": "app.parsers.chase_cc",
     "bofa_cc":  "app.parsers.bofa_cc",
-    "boa_bank": "app.parsers.bank_check",
+    "bank_checking": "app.parsers.bank_check",
 }
 
 

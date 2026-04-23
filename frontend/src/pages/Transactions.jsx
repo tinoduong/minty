@@ -51,6 +51,9 @@ export default function Transactions() {
   const [error, setError]           = useState(null)
   const [saving, setSaving]         = useState(false)
   const [ruleConfirm, setRuleConfirm] = useState(null)
+  const [showCreate, setShowCreate] = useState(false)
+  const [createForm, setCreateForm] = useState({ date: '', merchant_raw: '', amount: '', direction: 'debit', account_id: '', category_id: '', notes: '' })
+  const [createError, setCreateError] = useState(null)
 
   const resetPage = (setter) => (val) => { setter(val); setPage(1) }
 
@@ -132,6 +135,33 @@ export default function Transactions() {
     finally { setSaving(false) }
   }
 
+  const openCreate = () => {
+    setCreateForm({ date: '', merchant_raw: '', amount: '', direction: 'debit', account_id: accounts[0]?.id || '', category_id: '', notes: '' })
+    setCreateError(null)
+    setShowCreate(true)
+  }
+
+  const submitCreate = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    setCreateError(null)
+    try {
+      await api.createTransaction({
+        ...createForm,
+        amount: parseFloat(createForm.amount),
+        account_id: parseInt(createForm.account_id),
+        category_id: createForm.category_id ? parseInt(createForm.category_id) : null,
+        notes: createForm.notes || null,
+      })
+      setShowCreate(false)
+      load()
+    } catch (e) {
+      setCreateError(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const saveRule = async (tx) => {
     setSaving(true)
     try {
@@ -153,6 +183,71 @@ export default function Transactions() {
 
   return (
     <>
+      {showCreate && (
+        <div className="modal-overlay" onClick={() => setShowCreate(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-title">Add transaction</div>
+            <form onSubmit={submitCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+              <label style={{ fontSize: 12, color: '#aaa' }}>Date
+                <input type="date" required value={createForm.date}
+                  onChange={e => setCreateForm(f => ({ ...f, date: e.target.value }))}
+                  style={{ display: 'block', width: '100%', marginTop: 4 }} />
+              </label>
+              <label style={{ fontSize: 12, color: '#aaa' }}>Merchant
+                <input type="text" required placeholder="Merchant name" value={createForm.merchant_raw}
+                  onChange={e => setCreateForm(f => ({ ...f, merchant_raw: e.target.value }))}
+                  style={{ display: 'block', width: '100%', marginTop: 4 }} />
+              </label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <label style={{ fontSize: 12, color: '#aaa', flex: 1 }}>Amount
+                  <input type="number" required min="0" step="0.01" placeholder="0.00" value={createForm.amount}
+                    onChange={e => setCreateForm(f => ({ ...f, amount: e.target.value }))}
+                    style={{ display: 'block', width: '100%', marginTop: 4 }} />
+                </label>
+                <label style={{ fontSize: 12, color: '#aaa', flex: 1 }}>Direction
+                  <select value={createForm.direction}
+                    onChange={e => setCreateForm(f => ({ ...f, direction: e.target.value }))}
+                    style={{ display: 'block', width: '100%', marginTop: 4 }}>
+                    <option value="debit">Debit</option>
+                    <option value="credit">Credit</option>
+                  </select>
+                </label>
+              </div>
+              <label style={{ fontSize: 12, color: '#aaa' }}>Account
+                <select required value={createForm.account_id}
+                  onChange={e => setCreateForm(f => ({ ...f, account_id: e.target.value }))}
+                  style={{ display: 'block', width: '100%', marginTop: 4 }}>
+                  <option value="">Select account...</option>
+                  {accounts.map(a => (
+                    <option key={a.id} value={a.id}>{a.nickname}{a.last4 && a.last4 !== '0000' ? ` ···${a.last4}` : ''}</option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, color: '#aaa' }}>Category (optional)
+                <select value={createForm.category_id}
+                  onChange={e => setCreateForm(f => ({ ...f, category_id: e.target.value }))}
+                  style={{ display: 'block', width: '100%', marginTop: 4 }}>
+                  <option value="">Uncategorized</option>
+                  {categories.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, color: '#aaa' }}>Notes (optional)
+                <input type="text" placeholder="Notes" value={createForm.notes}
+                  onChange={e => setCreateForm(f => ({ ...f, notes: e.target.value }))}
+                  style={{ display: 'block', width: '100%', marginTop: 4 }} />
+              </label>
+              {createError && <div className="error-msg">{createError}</div>}
+              <div className="modal-actions" style={{ marginTop: 4 }}>
+                <button type="button" className="btn" onClick={() => setShowCreate(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Add transaction'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {ruleConfirm && (
         <div className="modal-overlay" onClick={() => setRuleConfirm(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -234,6 +329,9 @@ export default function Transactions() {
 
         {/* ── Toolbar: summary + pagination ── */}
         <div className="tx-toolbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button className="btn btn-primary" onClick={openCreate}>+ Add transaction</button>
+          </div>
           <div className="tx-summary">
             <span className="summary-pill"><strong>{data.total.toLocaleString()}</strong> transactions</span>
             <span className="summary-pill"><strong>{fmt(data.total_amount || 0)}</strong> total</span>

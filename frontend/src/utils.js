@@ -46,7 +46,7 @@ export function fmt(amount) {
 export function fmtDate(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 export function recentMonths(count = 18) {
@@ -147,7 +147,7 @@ export function setHashParams(params) {
 export const FILE_TYPES = [
   { value: 'chase_cc', label: 'Chase CC' },
   { value: 'bofa_cc',  label: 'BofA CC' },
-  { value: 'boa_bank', label: 'BofA Bank' },
+  { value: 'bank_checking', label: 'BofA Bank' },
 ]
 
 export function acctTypeClass(type) {

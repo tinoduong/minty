@@ -22,6 +22,13 @@ export const api = {
   getTransactions: (params) =>
     call('/transactions?' + new URLSearchParams(filterEmpty(params))),
 
+  createTransaction: (body) =>
+    call('/transactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+
   patchTransaction: (id, body) =>
     call(`/transactions/${id}`, {
       method: 'PATCH',

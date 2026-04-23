@@ -24,7 +24,7 @@ export default function Upload() {
     let fmt = null
     if (/Transaction Date/.test(text) && /Post Date/.test(text)) fmt = 'chase_cc'
     else if (/Reference Number/.test(text) && /Payee/.test(text))  fmt = 'bofa_cc'
-    else if (/Summary Amt\.|Running Bal\./.test(text))             fmt = 'boa_bank'
+    else if (/Summary Amt\.|Running Bal\./.test(text))             fmt = 'bank_checking'
     if (!fmt) return accounts[0]?.id || ''
     return accounts.find(a => a.file_format === fmt)?.id ?? accounts[0]?.id ?? ''
   }

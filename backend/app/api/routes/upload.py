@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 from typing import Literal, Optional
@@ -5,9 +7,11 @@ from typing import Literal, Optional
 from app.db.connection import get_db
 from app.pipeline import run as run_pipeline
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/upload", tags=["upload"])
 
-FileType = Literal["chase_cc", "bofa_cc", "boa_bank"]
+FileType = Literal["chase_cc", "bofa_cc", "bank_checking"]
 
 
 class UploadResult(BaseModel):
@@ -51,6 +55,7 @@ async def upload_file(
                 period_end=period_end,
             )
         except (KeyError, ValueError, UnicodeDecodeError) as e:
+            logger.error("Failed to parse %r as %s: %s", file.filename, file_type, e)
             raise HTTPException(
                 status_code=400,
                 detail=f"Failed to parse file as {file_type}: {e}. Check that the file type matches the statement format.",

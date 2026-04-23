@@ -22,6 +22,17 @@ class RuleUpdateRequest(BaseModel):
     subcategory_id: Optional[int] = None
 
 
+class TransactionCreate(BaseModel):
+    date: str
+    merchant_raw: str
+    amount: float
+    direction: str
+    account_id: int
+    transaction_type: str = "spending"
+    category_id: Optional[int] = None
+    notes: Optional[str] = None
+
+
 @router.get("")
 def list_transactions(
     account_id: Optional[int] = Query(default=None),
@@ -88,6 +99,26 @@ def list_transactions(
         ).fetchall()
 
     return {"total": total, "total_amount": round(total_amount, 2), "transactions": [dict(r) for r in rows]}
+
+
+@router.post("")
+def create_transaction(body: TransactionCreate):
+    with get_db() as conn:
+        acct = conn.execute("SELECT id FROM accounts WHERE id=?", (body.account_id,)).fetchone()
+        if not acct:
+            raise HTTPException(status_code=404, detail="Account not found")
+        cur = conn.execute(
+            """INSERT INTO transactions
+               (date, merchant_raw, amount, direction, transaction_type,
+                account_id, category_id, notes, manually_overridden)
+               VALUES (?,?,?,?,?,?,?,?,1)""",
+            (body.date, body.merchant_raw, body.amount, body.direction,
+             body.transaction_type, body.account_id, body.category_id, body.notes),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM transactions WHERE id=?", (cur.lastrowid,)).fetchone()
+    log.info("transaction_created", tx_id=cur.lastrowid)
+    return dict(row)
 
 
 @router.patch("/{tx_id}")

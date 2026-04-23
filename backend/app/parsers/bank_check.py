@@ -15,10 +15,13 @@ Classification logic for transaction_type:
 
 import csv
 import io
+import logging
 import re
 from typing import List
 
 from app.parsers.base import ParsedRow, parse_date
+
+logger = logging.getLogger(__name__)
 
 _TRANSFER_RE = re.compile(
     r"online banking (transfer|payment) (to|from) (chk|sav|brk|ira)",
@@ -72,7 +75,11 @@ def parse(content: str) -> List[ParsedRow]:
         if not amount_str or _BEGINNING_BALANCE_RE.search(description):
             continue
 
-        amount_raw = float(amount_str.replace(",", ""))
+        try:
+            amount_raw = float(amount_str.replace(",", ""))
+        except ValueError:
+            logger.warning("bank_check: skipping row with unparseable amount %r (description=%r)", amount_str, description)
+            continue
         direction = "credit" if amount_raw > 0 else "debit"
         tx_type = _classify(description, direction)
 
