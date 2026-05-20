@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
-FileType = Literal["chase_cc", "bofa_cc", "bank_checking"]
+FileType = Literal["chase_cc", "bofa_cc", "bank_checking", "bank_savings"]
 
 
 class UploadResult(BaseModel):

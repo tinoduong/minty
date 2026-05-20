@@ -145,9 +145,10 @@ export function setHashParams(params) {
 }
 
 export const FILE_TYPES = [
-  { value: 'chase_cc', label: 'Chase CC' },
-  { value: 'bofa_cc',  label: 'BofA CC' },
-  { value: 'bank_checking', label: 'BofA Bank' },
+  { value: 'chase_cc',      label: 'Chase CC' },
+  { value: 'bofa_cc',       label: 'BofA CC' },
+  { value: 'bank_checking', label: 'BofA Checking' },
+  { value: 'bank_savings',  label: 'BofA Savings' },
 ]
 
 export function acctTypeClass(type) {

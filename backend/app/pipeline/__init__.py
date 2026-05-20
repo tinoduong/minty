@@ -20,9 +20,10 @@ from app.core.logging import get_logger
 log = get_logger(__name__)
 
 FILE_TYPE_PARSERS = {
-    "chase_cc": "app.parsers.chase_cc",
-    "bofa_cc":  "app.parsers.bofa_cc",
+    "chase_cc":      "app.parsers.chase_cc",
+    "bofa_cc":       "app.parsers.bofa_cc",
     "bank_checking": "app.parsers.bank_check",
+    "bank_savings":  "app.parsers.bank_savings",
 }
 
 

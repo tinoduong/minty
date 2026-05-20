@@ -10,7 +10,10 @@ async function call(path, opts = {}) {
   const res = await fetch(BASE + path, opts)
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(err.detail || 'Request failed')
+    const detail = Array.isArray(err.detail)
+      ? err.detail.map(e => e.msg).join(', ')
+      : err.detail
+    throw new Error(detail || 'Request failed')
   }
   return res.json()
 }

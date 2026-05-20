@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS accounts (
                     'investment','income','brokerage','retirement'
                 )),
     owner       TEXT    NOT NULL DEFAULT 'joint' CHECK(owner IN ('joint','person_1','person_2')),
-    file_format TEXT    CHECK(file_format IN ('chase_cc','bofa_cc','boa_bank')),
+    file_format TEXT    CHECK(file_format IN ('chase_cc','bofa_cc','bank_checking','bank_savings')),
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS processed_files (
     filename     TEXT    NOT NULL,
     uploaded_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
     account_id   INTEGER NOT NULL REFERENCES accounts(id),
-    file_type    TEXT    NOT NULL CHECK(file_type IN ('chase_cc','bofa_cc','boa_bank')),
+    file_type    TEXT    NOT NULL CHECK(file_type IN ('chase_cc','bofa_cc','bank_checking','bank_savings')),
     period_start TEXT,
     period_end   TEXT,
     record_count INTEGER,

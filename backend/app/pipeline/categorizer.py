@@ -74,7 +74,7 @@ def _uncategorized_id(conn: sqlite3.Connection) -> int:
 def run(
     conn: sqlite3.Connection,
     rows: List[ParsedRow],
-    use_llm: bool = True,
+    use_llm: bool = False,
 ) -> List[CategoryResult]:
     categories = _load_rules(conn)
     uncategorized = _uncategorized_id(conn)
